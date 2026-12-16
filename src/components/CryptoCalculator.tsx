@@ -16,7 +16,7 @@ import {
   type SlInputType,
   type TradeDirection,
 } from '../calculators/crypto';
-import { CRYPTO_EXCHANGES } from '../config/platforms';
+import { CRYPTO_EXCHANGES, getCryptoExchangeById } from '../config/platforms';
 import type { HistoryItem } from '../types/history';
 import {
   formatCoins,
@@ -26,12 +26,24 @@ import {
   formatPrice,
 } from '../utils/format';
 
+export type OrderEntryType = 'taker' | 'maker';
+
 interface CryptoCalculatorProps {
   onSaveHistory: (item: Omit<HistoryItem, 'id' | 'createdAt'>) => void;
   selectedExchangeId?: string | null;
-  feePercent?: string;
-  onFeePercentChange?: (value: string) => void;
-  onSelectExchange?: (exchangeId: string, feePercent: number) => void;
+  onSelectExchange?: (
+    exchangeId: string,
+    marketType: CryptoMarketType,
+    entryType: OrderEntryType,
+  ) => void;
+  marketType?: CryptoMarketType;
+  onMarketTypeChange?: (marketType: CryptoMarketType) => void;
+  entryType?: OrderEntryType;
+  onEntryTypeChange?: (entryType: OrderEntryType) => void;
+  entryFeePercent?: string;
+  exitFeePercent?: string;
+  onEntryFeeChange?: (value: string) => void;
+  onExitFeeChange?: (value: string) => void;
   onInstrumentChange?: (pairId: string, customSymbol?: string) => void;
 }
 
@@ -40,13 +52,21 @@ const LEVERAGE_CHIPS = [1, 3, 5, 10, 20, 50, 100];
 
 export function CryptoCalculator({
   onSaveHistory,
-  selectedExchangeId = null,
-  feePercent: controlledFeePercent,
-  onFeePercentChange,
+  selectedExchangeId = 'binance',
   onSelectExchange,
+  marketType: controlledMarketType,
+  onMarketTypeChange,
+  entryType: controlledEntryType,
+  onEntryTypeChange,
+  entryFeePercent: controlledEntryFee,
+  exitFeePercent: controlledExitFee,
+  onEntryFeeChange,
+  onExitFeeChange,
   onInstrumentChange,
 }: CryptoCalculatorProps) {
-  const [marketType, setMarketType] = useState<CryptoMarketType>('futures');
+  const [localMarketType, setLocalMarketType] =
+    useState<CryptoMarketType>('futures');
+  const [localEntryType, setLocalEntryType] = useState<OrderEntryType>('taker');
   const [pairId, setPairId] = useState<string>('BTCUSDT');
   const [customSymbol, setCustomSymbol] = useState<string>('DOGE/USDT');
   const [deposit, setDeposit] = useState<string>('1000');
@@ -61,19 +81,36 @@ export function CryptoCalculator({
   const [takeProfitPrice, setTakeProfitPrice] = useState<string>('95400');
   const [leverage, setLeverage] = useState<string>('10');
   const [includeFees, setIncludeFees] = useState<boolean>(true);
-  const [localFeePercent, setLocalFeePercent] = useState<string>('0.05');
+  const [localEntryFee, setLocalEntryFee] = useState<string>('0.05');
+  const [localExitFee, setLocalExitFee] = useState<string>('0.05');
   const [copied, setCopied] = useState<boolean>(false);
 
-  const feePercent = controlledFeePercent ?? localFeePercent;
-  const setFeePercent = (val: string) => {
-    if (onFeePercentChange) {
-      onFeePercentChange(val);
+  const marketType = controlledMarketType ?? localMarketType;
+  const entryType = controlledEntryType ?? localEntryType;
+  const entryFeePercent = controlledEntryFee ?? localEntryFee;
+  const exitFeePercent = controlledExitFee ?? localExitFee;
+
+  const preset = getCryptoPresetById(pairId);
+  const activeExchange = getCryptoExchangeById(selectedExchangeId);
+
+  const handleMarketTypeSwitch = (nextMarket: CryptoMarketType) => {
+    if (onMarketTypeChange) {
+      onMarketTypeChange(nextMarket);
     } else {
-      setLocalFeePercent(val);
+      setLocalMarketType(nextMarket);
+    }
+    if (nextMarket === 'spot') {
+      setDirection('long');
     }
   };
 
-  const preset = getCryptoPresetById(pairId);
+  const handleEntryTypeSwitch = (nextEntry: OrderEntryType) => {
+    if (onEntryTypeChange) {
+      onEntryTypeChange(nextEntry);
+    } else {
+      setLocalEntryType(nextEntry);
+    }
+  };
 
   const handleSelectPair = (newId: string) => {
     setPairId(newId);
@@ -129,7 +166,9 @@ export function CryptoCalculator({
           takeProfitPrice.trim() === '' ? null : Number(takeProfitPrice),
         leverage: Number(leverage),
         includeFees,
-        feePercent: Number(feePercent),
+        feePercent: Number(exitFeePercent),
+        entryFeePercent: Number(entryFeePercent),
+        exitFeePercent: Number(exitFeePercent),
       }),
     [
       marketType,
@@ -147,7 +186,8 @@ export function CryptoCalculator({
       takeProfitPrice,
       leverage,
       includeFees,
-      feePercent,
+      entryFeePercent,
+      exitFeePercent,
     ],
   );
 
@@ -199,17 +239,14 @@ export function CryptoCalculator({
             <button
               type="button"
               className={`seg-btn ${marketType === 'futures' ? 'active' : ''}`}
-              onClick={() => setMarketType('futures')}
+              onClick={() => handleMarketTypeSwitch('futures')}
             >
               Фьючерсы
             </button>
             <button
               type="button"
               className={`seg-btn ${marketType === 'spot' ? 'active' : ''}`}
-              onClick={() => {
-                setMarketType('spot');
-                setDirection('long');
-              }}
+              onClick={() => handleMarketTypeSwitch('spot')}
             >
               Спот
             </button>
@@ -475,7 +512,7 @@ export function CryptoCalculator({
             </div>
           </div>
 
-          {/* Комиссия */}
+          {/* Комиссия биржи */}
           <div className="fee-block">
             <div className="checkbox-row">
               <label className="checkbox-label">
@@ -484,50 +521,111 @@ export function CryptoCalculator({
                   checked={includeFees}
                   onChange={(e) => setIncludeFees(e.target.checked)}
                 />
-                Учитывать комиссию биржи (вход + выход)
+                Учитывать комиссию биржи (вход + выход по SL)
               </label>
+
               {includeFees && (
-                <div className="input-wrap" style={{ width: 110 }}>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.005"
-                    aria-label="Комиссия биржи в процентах"
-                    className="input-el num"
-                    style={{ padding: '5px 0' }}
-                    value={feePercent}
-                    onChange={(e) => setFeePercent(e.target.value)}
-                  />
-                  <span className="input-suffix">%</span>
+                <div className="segmented" style={{ width: 170 }}>
+                  <button
+                    type="button"
+                    className={`seg-btn ${entryType === 'taker' ? 'active' : ''}`}
+                    style={{ padding: '4px 6px', fontSize: '0.74rem' }}
+                    onClick={() => handleEntryTypeSwitch('taker')}
+                  >
+                    Taker
+                  </button>
+                  <button
+                    type="button"
+                    className={`seg-btn ${entryType === 'maker' ? 'active' : ''}`}
+                    style={{ padding: '4px 6px', fontSize: '0.74rem' }}
+                    onClick={() => handleEntryTypeSwitch('maker')}
+                  >
+                    Maker
+                  </button>
                 </div>
               )}
             </div>
 
             {includeFees && (
-              <div className="chips-row">
-                {CRYPTO_EXCHANGES.map((ex) => {
-                  const isActive =
-                    selectedExchangeId === ex.id ||
-                    Number(feePercent) === ex.takerFeePercent &&
-                      selectedExchangeId === ex.id;
-                  return (
-                    <button
-                      key={ex.id}
-                      type="button"
-                      className={`chip ${isActive ? 'active' : ''}`}
-                      onClick={() => {
-                        if (onSelectExchange) {
-                          onSelectExchange(ex.id, ex.takerFeePercent);
-                        } else {
-                          setFeePercent(String(ex.takerFeePercent));
+              <>
+                <div className="field-row-2" style={{ marginTop: 10 }}>
+                  <div className="field">
+                    <label className="field-label" htmlFor="crypto-fee-in">
+                      Вход ({entryType === 'maker' ? 'Лимит' : 'Рынок'})
+                    </label>
+                    <div className="input-wrap">
+                      <input
+                        id="crypto-fee-in"
+                        type="number"
+                        min="0"
+                        step="0.005"
+                        className="input-el num"
+                        value={entryFeePercent}
+                        onChange={(e) =>
+                          onEntryFeeChange
+                            ? onEntryFeeChange(e.target.value)
+                            : setLocalEntryFee(e.target.value)
                         }
-                      }}
-                    >
-                      {ex.name} {ex.takerFeePercent}%
-                    </button>
-                  );
-                })}
-              </div>
+                      />
+                      <span className="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label className="field-label" htmlFor="crypto-fee-out">
+                      Выход SL (Taker)
+                    </label>
+                    <div className="input-wrap">
+                      <input
+                        id="crypto-fee-out"
+                        type="number"
+                        min="0"
+                        step="0.005"
+                        className="input-el num"
+                        value={exitFeePercent}
+                        onChange={(e) =>
+                          onExitFeeChange
+                            ? onExitFeeChange(e.target.value)
+                            : setLocalExitFee(e.target.value)
+                        }
+                      />
+                      <span className="input-suffix">%</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="chips-row">
+                  {CRYPTO_EXCHANGES.map((ex) => {
+                    const isActive = selectedExchangeId === ex.id;
+                    const taker =
+                      marketType === 'spot'
+                        ? ex.spotTakerFee
+                        : ex.futuresTakerFee;
+                    const maker =
+                      marketType === 'spot'
+                        ? ex.spotMakerFee
+                        : ex.futuresMakerFee;
+                    return (
+                      <button
+                        key={ex.id}
+                        type="button"
+                        className={`chip ${isActive ? 'active' : ''}`}
+                        onClick={() => {
+                          if (onSelectExchange) {
+                            onSelectExchange(ex.id, marketType, entryType);
+                          } else {
+                            setLocalEntryFee(
+                              String(entryType === 'maker' ? maker : taker),
+                            );
+                            setLocalExitFee(String(taker));
+                          }
+                        }}
+                      >
+                        {ex.name} {entryType === 'maker' ? `${maker}%/${taker}%` : `${taker}%`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -544,7 +642,9 @@ export function CryptoCalculator({
           <>
             <div className="hero-metric">
               <div className="hero-top">
-                <span className="hero-label">Размер позиции</span>
+                <span className="hero-label">
+                  Размер позиции {activeExchange ? `· ${activeExchange.name}` : ''}
+                </span>
                 <span
                   className={`badge ${
                     result.direction === 'long' ? 'badge-long' : 'badge-short'
@@ -565,7 +665,8 @@ export function CryptoCalculator({
                 {result.coin}
               </div>
               <div className="hero-sub num">
-                Объём сделки: <strong>{formatMoney(result.positionValueUsdt, 'USDT')}</strong>
+                Объём сделки:{' '}
+                <strong>{formatMoney(result.positionValueUsdt, 'USDT')}</strong>
               </div>
             </div>
 
@@ -588,7 +689,7 @@ export function CryptoCalculator({
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">Сумма риска</div>
+                <div className="stat-label">Сумма риска (с комиссией)</div>
                 <div className="stat-value num text-short">
                   -{formatMoney(result.riskAmount, 'USDT')}
                 </div>
@@ -630,7 +731,10 @@ export function CryptoCalculator({
               <div className="field-head">
                 <span className="field-label">Risk / Reward и цели Take Profit</span>
                 {result.rrRatio !== null && result.netProfit !== null && (
-                  <span className="num text-long" style={{ fontWeight: 700, fontSize: '0.84rem' }}>
+                  <span
+                    className="num text-long"
+                    style={{ fontWeight: 700, fontSize: '0.84rem' }}
+                  >
                     1 : {formatNumber(result.rrRatio, 2, 2)} (+
                     {formatMoney(result.netProfit, 'USDT')})
                   </span>
@@ -655,7 +759,8 @@ export function CryptoCalculator({
                   </div>
                   {result.roePercent !== null && (
                     <div className="field-hint num" style={{ marginBottom: 6 }}>
-                      ROE на маржу: +{formatPercent(result.roePercent)} (чистыми с учётом комиссий)
+                      ROE на маржу: +{formatPercent(result.roePercent)} (чистыми с
+                      учётом комиссий)
                     </div>
                   )}
                 </>

@@ -43,6 +43,8 @@ export interface CryptoInput {
   leverage: number;
   includeFees: boolean;
   feePercent: number;
+  entryFeePercent?: number;
+  exitFeePercent?: number;
 }
 
 export interface CryptoResult {
@@ -291,17 +293,26 @@ export function calculateCryptoPosition(input: CryptoInput): CryptoResult {
 
   const priceDiff = Math.abs(input.entryPrice - stopLossPrice);
   const stopLossPercent = (priceDiff / input.entryPrice) * 100;
-  const feeRate =
-    input.includeFees && Number.isFinite(input.feePercent) && input.feePercent > 0
-      ? input.feePercent / 100
+  const rawEntryFee =
+    input.entryFeePercent !== undefined ? input.entryFeePercent : input.feePercent;
+  const rawExitFee =
+    input.exitFeePercent !== undefined ? input.exitFeePercent : input.feePercent;
+  const entryFeeRate =
+    input.includeFees && Number.isFinite(rawEntryFee) && rawEntryFee > 0
+      ? rawEntryFee / 100
+      : 0;
+  const exitFeeRate =
+    input.includeFees && Number.isFinite(rawExitFee) && rawExitFee > 0
+      ? rawExitFee / 100
       : 0;
 
   const lossPerCoin =
-    priceDiff + (input.entryPrice + stopLossPrice) * feeRate;
+    priceDiff + input.entryPrice * entryFeeRate + stopLossPrice * exitFeeRate;
   const positionSizeCoins = riskAmount / lossPerCoin;
   const positionValueUsdt = positionSizeCoins * input.entryPrice;
   const estimatedSlFees =
-    positionSizeCoins * (input.entryPrice + stopLossPrice) * feeRate;
+    positionSizeCoins *
+    (input.entryPrice * entryFeeRate + stopLossPrice * exitFeeRate);
 
   const requiredMargin =
     input.marketType === 'spot'
@@ -345,7 +356,8 @@ export function calculateCryptoPosition(input: CryptoInput): CryptoResult {
       tpPercent = (tpDiff / input.entryPrice) * 100;
       grossProfit = positionSizeCoins * tpDiff;
       tpFees =
-        positionSizeCoins * (input.entryPrice + input.takeProfitPrice) * feeRate;
+        positionSizeCoins *
+        (input.entryPrice * entryFeeRate + input.takeProfitPrice * exitFeeRate);
       netProfit = grossProfit - tpFees;
       rrRatio = netProfit / riskAmount;
       roePercent = requiredMargin > 0 ? (netProfit / requiredMargin) * 100 : 0;
@@ -360,7 +372,9 @@ export function calculateCryptoPosition(input: CryptoInput): CryptoResult {
         : Math.max(0, input.entryPrice - tpDiff);
     const rowTpPercent = (tpDiff / input.entryPrice) * 100;
     const rowGross = positionSizeCoins * tpDiff;
-    const rowFees = positionSizeCoins * (input.entryPrice + tpPrice) * feeRate;
+    const rowFees =
+      positionSizeCoins *
+      (input.entryPrice * entryFeeRate + tpPrice * exitFeeRate);
     const rowNet = rowGross - rowFees;
     const rowRoe = requiredMargin > 0 ? (rowNet / requiredMargin) * 100 : 0;
     return {

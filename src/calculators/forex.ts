@@ -49,6 +49,7 @@ export interface ForexInput {
   stopLossPrice: number;
   takeProfitPrice?: number | null;
   leverage: number;
+  commissionPerLot?: number;
   quoteToAccountRate?: number;
   currentPrice?: number;
   customContractSize?: number;
@@ -73,6 +74,7 @@ export interface ForexResult {
   notionalAccount: number;
   requiredMargin: number;
   marginPercent: number;
+  estimatedCommission: number;
   tpPips: number | null;
   rrRatio: number | null;
   potentialProfit: number | null;
@@ -390,6 +392,7 @@ function invalidForexResult(
     notionalAccount: 0,
     requiredMargin: 0,
     marginPercent: 0,
+    estimatedCommission: 0,
     tpPips: null,
     rrRatio: null,
     potentialProfit: null,
@@ -502,11 +505,22 @@ export function calculateForexLot(input: ForexInput): ForexResult {
     return invalidForexResult(symbol, 'Не удалось рассчитать стоимость пункта.');
   }
 
-  const standardLots = riskAmount / (stopLossPips * pipValuePerStandardLot);
+  const commissionPerLot =
+    input.commissionPerLot &&
+    Number.isFinite(input.commissionPerLot) &&
+    input.commissionPerLot > 0
+      ? input.commissionPerLot
+      : 0;
+
+  const lossPerStandardLot =
+    stopLossPips * pipValuePerStandardLot + commissionPerLot;
+
+  const standardLots = riskAmount / lossPerStandardLot;
   const miniLots = standardLots * 10;
   const microLots = standardLots * 100;
   const units = standardLots * contractSize;
   const pipValueForPosition = standardLots * pipValuePerStandardLot;
+  const estimatedCommission = standardLots * commissionPerLot;
   const riskPercentEffective = (riskAmount / input.balance) * 100;
 
   // Стоимость 1 лота в валюте счёта для расчёта маржи
@@ -543,7 +557,7 @@ export function calculateForexLot(input: ForexInput): ForexResult {
     if (validTpSide) {
       tpPips = Math.abs(input.takeProfitPrice - input.entryPrice) / pipSize;
       rrRatio = tpPips / stopLossPips;
-      potentialProfit = tpPips * pipValueForPosition;
+      potentialProfit = tpPips * pipValueForPosition - estimatedCommission;
     }
   }
 
@@ -562,7 +576,7 @@ export function calculateForexLot(input: ForexInput): ForexResult {
       ratio,
       tpPips: targetPips,
       tpPrice,
-      profit: riskAmount * ratio,
+      profit: targetPips * pipValueForPosition - estimatedCommission,
     };
   });
 
@@ -602,6 +616,7 @@ export function calculateForexLot(input: ForexInput): ForexResult {
     notionalAccount,
     requiredMargin,
     marginPercent,
+    estimatedCommission,
     tpPips,
     rrRatio,
     potentialProfit,

@@ -18,6 +18,7 @@ import {
   type RiskMode,
   type StopLossInputMode,
 } from '../calculators/forex';
+import { FOREX_BROKERS } from '../config/platforms';
 import type { HistoryItem } from '../types/history';
 import {
   formatLots,
@@ -30,6 +31,10 @@ import {
 interface ForexCalculatorProps {
   onSaveHistory: (item: Omit<HistoryItem, 'id' | 'createdAt'>) => void;
   onInstrumentChange?: (instrumentId: string, customSymbol?: string) => void;
+  selectedBrokerId?: string | null;
+  commissionPerLot?: string;
+  onCommissionChange?: (value: string) => void;
+  onSelectBroker?: (brokerId: string, commissionPerLot: number) => void;
 }
 
 const ACCOUNT_CURRENCIES: AccountCurrency[] = ['USD', 'EUR', 'GBP', 'RUB'];
@@ -47,6 +52,10 @@ const CATEGORIES: ForexCategory[] = [
 export function ForexCalculator({
   onSaveHistory,
   onInstrumentChange,
+  selectedBrokerId = null,
+  commissionPerLot: controlledCommission,
+  onCommissionChange,
+  onSelectBroker,
 }: ForexCalculatorProps) {
   const [accountCurrency, setAccountCurrency] = useState<AccountCurrency>('USD');
   const [balance, setBalance] = useState<string>('10000');
@@ -65,7 +74,18 @@ export function ForexCalculator({
   const [customSymbol, setCustomSymbol] = useState<string>('CUSTOM/USD');
   const [customContractSize, setCustomContractSize] = useState<string>('100000');
   const [customPipSize, setCustomPipSize] = useState<string>('0.0001');
+  const [localCommissionPerLot, setLocalCommissionPerLot] =
+    useState<string>('0');
   const [copied, setCopied] = useState<boolean>(false);
+
+  const commissionPerLot = controlledCommission ?? localCommissionPerLot;
+  const setCommissionPerLot = (val: string) => {
+    if (onCommissionChange) {
+      onCommissionChange(val);
+    } else {
+      setLocalCommissionPerLot(val);
+    }
+  };
 
   const instrument = getInstrumentById(instrumentId);
 
@@ -132,6 +152,7 @@ export function ForexCalculator({
         takeProfitPrice:
           takeProfitPrice.trim() === '' ? null : Number(takeProfitPrice),
         leverage,
+        commissionPerLot: Number(commissionPerLot),
         currentPrice: Number(currentPrice),
         quoteToAccountRate: Number(quoteToAccountRate),
         customSymbol,
@@ -151,6 +172,7 @@ export function ForexCalculator({
       stopLossPrice,
       takeProfitPrice,
       leverage,
+      commissionPerLot,
       currentPrice,
       quoteToAccountRate,
       customSymbol,
@@ -545,6 +567,56 @@ export function ForexCalculator({
               </span>
             </div>
           )}
+
+          {/* Комиссия брокера ECN за 1 стандартный лот */}
+          <div className="field">
+            <label className="field-label" htmlFor="fx-commission">
+              Комиссия брокера за 1.00 лот (круг ECN / Raw)
+            </label>
+            <div className="input-wrap">
+              <input
+                id="fx-commission"
+                type="number"
+                min="0"
+                step="0.5"
+                className="input-el num"
+                value={commissionPerLot}
+                onChange={(e) => setCommissionPerLot(e.target.value)}
+              />
+              <span className="input-suffix">{accountCurrency}/лот</span>
+            </div>
+            <div className="chips-row">
+              <button
+                type="button"
+                className={`chip ${Number(commissionPerLot) === 0 && !selectedBrokerId ? 'active' : ''}`}
+                onClick={() => {
+                  if (onSelectBroker) {
+                    onSelectBroker('', 0);
+                  } else {
+                    setCommissionPerLot('0');
+                  }
+                }}
+              >
+                Standard $0
+              </button>
+              {FOREX_BROKERS.map((broker) => (
+                <button
+                  key={broker.id}
+                  type="button"
+                  className={`chip ${selectedBrokerId === broker.id ? 'active' : ''}`}
+                  onClick={() => {
+                    if (onSelectBroker) {
+                      onSelectBroker(broker.id, broker.ecnCommissionPerLot);
+                    } else {
+                      setCommissionPerLot(String(broker.ecnCommissionPerLot));
+                    }
+                  }}
+                >
+                  {broker.name} ${broker.ecnCommissionPerLot}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -613,6 +685,9 @@ export function ForexCalculator({
                 </div>
                 <div className="stat-sub num">
                   {formatPercent(result.riskPercentEffective)} от баланса
+                  {result.estimatedCommission > 0
+                    ? ` · комиссия ${formatMoney(result.estimatedCommission, accountCurrency)}`
+                    : ''}
                 </div>
               </div>
 

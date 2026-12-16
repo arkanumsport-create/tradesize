@@ -3,10 +3,10 @@
 ## Стек технологий
 - **Frontend:** React 19 + TypeScript + Vite 6
 - **Иконки:** `lucide-react`
-- **Шрифты и темы:** `Geologica` (заголовки `500`, основной текст) + `JetBrains Mono` (`tabular-nums` для чисел); две мягкие темы в палитре **ForexTraining Life** — **Тёмная** (`#181b20` / `#212529` + золото `#F5B041`) по умолчанию и **Светлая** (`#f4f6f9` / `#ffffff` + золото `#d48c1c`)
-- **График:** встроенный виджет **TradingView** (`src/components/TradingViewChart.tsx`), автоматически синхронизированный с выбранной парой/биржей и темой
-- **Партнёрские площадки:** единый конфиг `src/config/platforms.ts` (3 криптобиржи: Binance, Bybit, OKX; 3 Форекс-брокера: RoboForex, AMarkets, Exness)
-- **Брендинг:** «Разработка by ForexTraining Life» в футере сайта
+- **Шрифты и темы:** `Geologica` (заголовки `500`, основной текст) + `JetBrains Mono` (`tabular-nums` для чисел); глубокий атмосферный фон с радиальной подсветкой и glassmorphism-карточками в палитре **ForexTraining Life** (`#090d16` + золото `#F5B041` в тёмной теме, `#eef2f8` + `#d48c1c` в светлой)
+- **График:** встроенный виджет **TradingView** (`src/components/TradingViewChart.tsx`), по умолчанию `BINANCE:BTCUSDT` для Крипты и `FX:EURUSD` для Форекс
+- **Партнёрские площадки:** единый конфиг `src/config/platforms.ts` + векторные логотипы `src/components/PlatformLogo.tsx` (Binance, Bybit, OKX; RoboForex, AMarkets, Exness) с учётом реальных комиссий Maker/Taker и ECN
+- **Брендинг:** логотип `public/logo.png` в шапке и футере («Разработка by ForexTraining Life»)
 - **Тесты:** Vitest (`src/calculators/__tests__/calculators.test.ts`)
 - **Хранение состояния:** `localStorage` (активная вкладка, тема, история последних 10 расчётов)
 
@@ -30,7 +30,8 @@ D:\Projects\LotCalculator\
 │   │   ├── CryptoCalculator.tsx
 │   │   ├── ForexCalculator.tsx
 │   │   ├── HistoryPanel.tsx
-│   │   ├── PartnerPlatforms.tsx        # Карточки криптобирж и Форекс-брокеров
+│   │   ├── PartnerPlatforms.tsx        # Цветные карточки криптобирж и Форекс-брокеров
+│   │   ├── PlatformLogo.tsx            # Векторные логотипы площадок в угол карточек
 │   │   └── TradingViewChart.tsx        # Встроенный график TradingView
 │   ├── config/
 │   │   └── platforms.ts                # Ссылки и комиссии бирж/брокеров (править здесь)

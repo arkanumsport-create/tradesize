@@ -298,3 +298,54 @@ describe('TradingView symbol mapping', () => {
     expect(getForexTradingViewSymbol('CUSTOM', 'usd/mxn')).toBe('FX:USDMXN');
   });
 });
+
+describe('Asymmetric Maker/Taker & ECN commission accuracy', () => {
+  it('calculates exact SL loss with asymmetric Crypto Maker entry and Taker exit fees', () => {
+    const res = calculateCryptoPosition({
+      marketType: 'futures',
+      pairId: 'BTCUSDT',
+      deposit: 2000,
+      riskMode: 'fixed',
+      riskPercent: 1,
+      riskFixed: 40,
+      direction: 'long',
+      entryPrice: 90000,
+      slInputType: 'price',
+      stopLossPrice: 88200,
+      stopLossPercent: 2,
+      leverage: 10,
+      includeFees: true,
+      feePercent: 0.055,
+      entryFeePercent: 0.02,
+      exitFeePercent: 0.055,
+    });
+
+    expect(res.valid).toBe(true);
+    const priceLoss = res.positionSizeCoins * (90000 - 88200);
+    expect(priceLoss + res.estimatedSlFees).toBeCloseTo(40, 6);
+  });
+
+  it('includes Forex ECN round-trip commission per lot in total SL risk', () => {
+    const res = calculateForexLot({
+      accountCurrency: 'USD',
+      balance: 10000,
+      riskMode: 'fixed',
+      riskPercent: 1,
+      riskFixed: 100,
+      instrumentId: 'EURUSD',
+      slMode: 'pips',
+      stopLossPips: 25,
+      entryPrice: 1.085,
+      stopLossPrice: 1.0825,
+      leverage: 100,
+      commissionPerLot: 7,
+    });
+
+    expect(res.valid).toBe(true);
+    const totalLossAtSl =
+      res.standardLots * res.stopLossPips * res.pipValuePerStandardLot +
+      res.estimatedCommission;
+    expect(totalLossAtSl).toBeCloseTo(100, 6);
+    expect(res.standardLots).toBeCloseTo(100 / (25 * 10 + 7), 5);
+  });
+});
