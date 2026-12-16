@@ -29,6 +29,7 @@ import {
 
 interface ForexCalculatorProps {
   onSaveHistory: (item: Omit<HistoryItem, 'id' | 'createdAt'>) => void;
+  onInstrumentChange?: (instrumentId: string, customSymbol?: string) => void;
 }
 
 const ACCOUNT_CURRENCIES: AccountCurrency[] = ['USD', 'EUR', 'GBP', 'RUB'];
@@ -43,7 +44,10 @@ const CATEGORIES: ForexCategory[] = [
   'custom',
 ];
 
-export function ForexCalculator({ onSaveHistory }: ForexCalculatorProps) {
+export function ForexCalculator({
+  onSaveHistory,
+  onInstrumentChange,
+}: ForexCalculatorProps) {
   const [accountCurrency, setAccountCurrency] = useState<AccountCurrency>('USD');
   const [balance, setBalance] = useState<string>('10000');
   const [riskMode, setRiskMode] = useState<RiskMode>('percent');
@@ -94,6 +98,7 @@ export function ForexCalculator({ onSaveHistory }: ForexCalculatorProps) {
         ),
       ),
     );
+    onInstrumentChange?.(nextId, customSymbol);
   };
 
   const handleAccountCurrencyChange = (nextCurrency: AccountCurrency) => {
@@ -359,7 +364,10 @@ export function ForexCalculator({ onSaveHistory }: ForexCalculatorProps) {
                     type="text"
                     className="input-el"
                     value={customSymbol}
-                    onChange={(e) => setCustomSymbol(e.target.value)}
+                    onChange={(e) => {
+                      setCustomSymbol(e.target.value);
+                      onInstrumentChange?.('CUSTOM', e.target.value);
+                    }}
                   />
                 </div>
               </div>

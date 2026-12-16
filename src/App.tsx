@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bitcoin,
   Calculator,
   CandlestickChart,
   Moon,
-  Sparkles,
+  Sun,
 } from 'lucide-react';
+import { getCryptoPresetById } from './calculators/crypto';
+import { getInstrumentById } from './calculators/forex';
 import { CryptoCalculator } from './components/CryptoCalculator';
 import { ForexCalculator } from './components/ForexCalculator';
 import { HistoryPanel } from './components/HistoryPanel';
 import { PartnerPlatforms } from './components/PartnerPlatforms';
+import { TradingViewChart } from './components/TradingViewChart';
 import {
   loadHistory,
   prependHistoryItem,
@@ -17,11 +20,15 @@ import {
   type HistoryItem,
   type MarketTab,
 } from './types/history';
+import {
+  getCryptoTradingViewSymbol,
+  getForexTradingViewSymbol,
+} from './utils/tradingViewSymbol';
 
-type AppTheme = 'dark' | 'vitanex';
+type AppTheme = 'dark' | 'light';
 
 const TAB_STORAGE_KEY = 'lot_calculator_tab_v1';
-const THEME_STORAGE_KEY = 'lot_calculator_theme_v2';
+const THEME_STORAGE_KEY = 'lot_calculator_theme_v3';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<MarketTab>(() => {
@@ -36,7 +43,7 @@ export function App() {
   const [theme, setTheme] = useState<AppTheme>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'vitanex' ? 'vitanex' : 'dark';
+      return saved === 'light' ? 'light' : 'dark';
     } catch {
       return 'dark';
     }
@@ -46,6 +53,13 @@ export function App() {
     'binance',
   );
   const [cryptoFeePercent, setCryptoFeePercent] = useState<string>('0.05');
+  const [cryptoPairId, setCryptoPairId] = useState<string>('BTCUSDT');
+  const [cryptoCustomSymbol, setCryptoCustomSymbol] =
+    useState<string>('DOGE/USDT');
+  const [forexInstrumentId, setForexInstrumentId] =
+    useState<string>('EURUSD');
+  const [forexCustomSymbol, setForexCustomSymbol] =
+    useState<string>('CUSTOM/USD');
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
 
   useEffect(() => {
@@ -93,6 +107,37 @@ export function App() {
     saveHistory([]);
   };
 
+  const chartInfo = useMemo(() => {
+    if (activeTab === 'crypto') {
+      const symbol = getCryptoTradingViewSymbol(
+        cryptoPairId,
+        cryptoCustomSymbol,
+        selectedExchangeId,
+      );
+      const label =
+        cryptoPairId === 'CUSTOM'
+          ? cryptoCustomSymbol.trim().toUpperCase() || 'BTC/USDT'
+          : getCryptoPresetById(cryptoPairId).symbol;
+      return { symbol, label };
+    }
+    const symbol = getForexTradingViewSymbol(
+      forexInstrumentId,
+      forexCustomSymbol,
+    );
+    const label =
+      forexInstrumentId === 'CUSTOM'
+        ? forexCustomSymbol.trim().toUpperCase() || 'CUSTOM'
+        : getInstrumentById(forexInstrumentId).label;
+    return { symbol, label };
+  }, [
+    activeTab,
+    cryptoPairId,
+    cryptoCustomSymbol,
+    selectedExchangeId,
+    forexInstrumentId,
+    forexCustomSymbol,
+  ]);
+
   return (
     <div className="app-shell">
       <div className="app-container">
@@ -109,18 +154,18 @@ export function App() {
             className="theme-pill"
             aria-label="Переключить цветовую тему"
             onClick={() =>
-              setTheme((t) => (t === 'dark' ? 'vitanex' : 'dark'))
+              setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
             }
           >
             {theme === 'dark' ? (
               <>
-                <Sparkles size={15} />
-                Тема: Тёмная · Золото
+                <Sun size={15} />
+                Тема: Тёмная
               </>
             ) : (
               <>
                 <Moon size={15} />
-                Тема: Светлая · Vitanex
+                Тема: Светлая
               </>
             )}
           </button>
@@ -161,10 +206,30 @@ export function App() {
               feePercent={cryptoFeePercent}
               onFeePercentChange={handleFeePercentChange}
               onSelectExchange={handleSelectExchange}
+              onInstrumentChange={(pairId, customSym) => {
+                setCryptoPairId(pairId);
+                if (customSym !== undefined) {
+                  setCryptoCustomSymbol(customSym);
+                }
+              }}
             />
           ) : (
-            <ForexCalculator onSaveHistory={handleSaveHistory} />
+            <ForexCalculator
+              onSaveHistory={handleSaveHistory}
+              onInstrumentChange={(instId, customSym) => {
+                setForexInstrumentId(instId);
+                if (customSym !== undefined) {
+                  setForexCustomSymbol(customSym);
+                }
+              }}
+            />
           )}
+
+          <TradingViewChart
+            symbol={chartInfo.symbol}
+            displayLabel={chartInfo.label}
+            theme={theme}
+          />
 
           <PartnerPlatforms
             market={activeTab}
@@ -181,8 +246,20 @@ export function App() {
       </div>
 
       <footer className="app-footer">
-        Расчёты носят справочный характер. Перед открытием сделки проверяйте
-        спецификацию контракта и комиссии вашего брокера или биржи.
+        <div className="footer-credit">
+          Разработка by{' '}
+          <a
+            href="https://arkanumsport-create.github.io/forex-training-life"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ForexTraining Life
+          </a>
+        </div>
+        <div>
+          Расчёты носят справочный характер. Перед открытием сделки проверяйте
+          спецификацию контракта и комиссии вашего брокера или биржи.
+        </div>
       </footer>
     </div>
   );

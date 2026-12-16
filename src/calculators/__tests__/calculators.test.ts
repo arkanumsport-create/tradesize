@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CRYPTO_EXCHANGES, FOREX_BROKERS } from '../../config/platforms';
+import {
+  getCryptoTradingViewSymbol,
+  getForexTradingViewSymbol,
+} from '../../utils/tradingViewSymbol';
 import { calculateCryptoPosition } from '../crypto';
 import { calculateForexLot } from '../forex';
 
@@ -267,5 +271,30 @@ describe('Partner platforms config', () => {
     for (const broker of FOREX_BROKERS) {
       expect(broker.url.startsWith('https://')).toBe(true);
     }
+  });
+});
+
+describe('TradingView symbol mapping', () => {
+  it('maps crypto pairs and active exchange prefixes cleanly', () => {
+    expect(getCryptoTradingViewSymbol('BTCUSDT', '', 'binance')).toBe(
+      'BINANCE:BTCUSDT',
+    );
+    expect(getCryptoTradingViewSymbol('ETHUSDT', '', 'bybit')).toBe(
+      'BYBIT:ETHUSDT',
+    );
+    expect(getCryptoTradingViewSymbol('SOLUSDT', '', 'okx')).toBe(
+      'OKX:SOLUSDT',
+    );
+    expect(getCryptoTradingViewSymbol('CUSTOM', 'avax/usdt', 'bybit')).toBe(
+      'BYBIT:AVAXUSDT',
+    );
+  });
+
+  it('maps Forex pairs, metals, indices, and custom tickers', () => {
+    expect(getForexTradingViewSymbol('EURUSD')).toBe('FX:EURUSD');
+    expect(getForexTradingViewSymbol('XAUUSD')).toBe('OANDA:XAUUSD');
+    expect(getForexTradingViewSymbol('US30')).toBe('TVC:DJI');
+    expect(getForexTradingViewSymbol('NAS100')).toBe('NASDAQ:NDX');
+    expect(getForexTradingViewSymbol('CUSTOM', 'usd/mxn')).toBe('FX:USDMXN');
   });
 });

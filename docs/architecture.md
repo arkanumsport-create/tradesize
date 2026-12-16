@@ -3,8 +3,10 @@
 ## Стек технологий
 - **Frontend:** React 19 + TypeScript + Vite 6
 - **Иконки:** `lucide-react`
-- **Шрифты и темы:** `Geologica` (заголовки `500`, основной текст) + `JetBrains Mono` (`tabular-nums` для чисел); две мягкие темы — **Тёмная · Золото** (`#212529` + `#F5B041`) по умолчанию и **Светлая · Vitanex** (белый + мягкий фиолетовый `#6D5CE7` и бирюзовый `#14B8A6`)
+- **Шрифты и темы:** `Geologica` (заголовки `500`, основной текст) + `JetBrains Mono` (`tabular-nums` для чисел); две мягкие темы в палитре **ForexTraining Life** — **Тёмная** (`#181b20` / `#212529` + золото `#F5B041`) по умолчанию и **Светлая** (`#f4f6f9` / `#ffffff` + золото `#d48c1c`)
+- **График:** встроенный виджет **TradingView** (`src/components/TradingViewChart.tsx`), автоматически синхронизированный с выбранной парой/биржей и темой
 - **Партнёрские площадки:** единый конфиг `src/config/platforms.ts` (3 криптобиржи: Binance, Bybit, OKX; 3 Форекс-брокера: RoboForex, AMarkets, Exness)
+- **Брендинг:** «Разработка by ForexTraining Life» в футере сайта
 - **Тесты:** Vitest (`src/calculators/__tests__/calculators.test.ts`)
 - **Хранение состояния:** `localStorage` (активная вкладка, тема, история последних 10 расчётов)
 
@@ -28,12 +30,15 @@ D:\Projects\LotCalculator\
 │   │   ├── CryptoCalculator.tsx
 │   │   ├── ForexCalculator.tsx
 │   │   ├── HistoryPanel.tsx
-│   │   └── PartnerPlatforms.tsx        # Карточки криптобирж и Форекс-брокеров
+│   │   ├── PartnerPlatforms.tsx        # Карточки криптобирж и Форекс-брокеров
+│   │   └── TradingViewChart.tsx        # Встроенный график TradingView
 │   ├── config/
 │   │   └── platforms.ts                # Ссылки и комиссии бирж/брокеров (править здесь)
 │   ├── styles/index.css
 │   ├── types/history.ts
-│   ├── utils/format.ts
+│   ├── utils/
+│   │   ├── format.ts
+│   │   └── tradingViewSymbol.ts        # Маппинг тикеров в формат TradingView
 │   ├── App.tsx
 │   └── main.tsx
 ├── .gitignore

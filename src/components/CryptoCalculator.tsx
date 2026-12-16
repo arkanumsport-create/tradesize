@@ -32,6 +32,7 @@ interface CryptoCalculatorProps {
   feePercent?: string;
   onFeePercentChange?: (value: string) => void;
   onSelectExchange?: (exchangeId: string, feePercent: number) => void;
+  onInstrumentChange?: (pairId: string, customSymbol?: string) => void;
 }
 
 const RISK_CHIPS = [0.5, 1, 2, 3, 5];
@@ -43,6 +44,7 @@ export function CryptoCalculator({
   feePercent: controlledFeePercent,
   onFeePercentChange,
   onSelectExchange,
+  onInstrumentChange,
 }: CryptoCalculatorProps) {
   const [marketType, setMarketType] = useState<CryptoMarketType>('futures');
   const [pairId, setPairId] = useState<string>('BTCUSDT');
@@ -89,6 +91,7 @@ export function CryptoCalculator({
     setStopLossPrice(String(sl));
     setTakeProfitPrice(String(tp));
     setStopLossPercent('2');
+    onInstrumentChange?.(newId, customSymbol);
   };
 
   const handleDirectionChange = (nextDir: TradeDirection) => {
@@ -235,7 +238,10 @@ export function CryptoCalculator({
                   type="text"
                   className="input-el"
                   value={customSymbol}
-                  onChange={(e) => setCustomSymbol(e.target.value)}
+                  onChange={(e) => {
+                    setCustomSymbol(e.target.value);
+                    onInstrumentChange?.('CUSTOM', e.target.value);
+                  }}
                   placeholder="Например, AVAX/USDT"
                 />
               </div>
