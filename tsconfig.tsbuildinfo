@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/calculators/crypto.ts","./src/calculators/forex.ts","./src/calculators/__tests__/calculators.test.ts","./src/components/cryptocalculator.tsx","./src/components/forexcalculator.tsx","./src/components/historypanel.tsx","./src/types/history.ts","./src/utils/format.ts"],"version":"5.9.3"}

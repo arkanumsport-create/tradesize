@@ -1,0 +1,17 @@
+# Зависимости и сборки
+node_modules/
+dist/
+.vite/
+
+# Секреты и переменные окружения (НИКОГДА не коммитить)
+.env
+.env.*
+*.key
+*.pem
+docs/private/
+
+# Логи и системные файлы
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
