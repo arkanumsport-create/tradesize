@@ -1,13 +1,13 @@
-const CACHE_NAME = 'tradesize-pwa-v1';
+const CACHE_NAME = 'tradesize-pwa-v2';
 const STATIC_ASSETS = [
-  '/',
-  '/manifest.json',
-  '/tradesize-logo.webp',
-  '/vitanex-logo.jpg',
-  '/logo.png',
-  '/icons/icon-192x192.png',
-  '/icons/icon-512x512.png',
-  '/icons/apple-touch-icon.png',
+  './',
+  './manifest.json',
+  './tradesize-logo.webp',
+  './vitanex-logo.jpg',
+  './logo.png',
+  './icons/icon-192x192.png',
+  './icons/icon-512x512.png',
+  './icons/apple-touch-icon.png',
 ];
 
 const DEV_INTERNAL_PREFIXES = [
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('/') || caches.match(request)),
+        .catch(() => caches.match('./') || caches.match(request)),
     );
     return;
   }

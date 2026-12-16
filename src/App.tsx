@@ -214,7 +214,7 @@ export function App() {
           <div className="brand-link">
             <div className="brand-logo-wrap">
               <img
-                src="/tradesize-logo.webp"
+                src="./tradesize-logo.webp"
                 alt="TradeSize"
                 className="brand-logo-img"
               />
@@ -236,14 +236,14 @@ export function App() {
             className="studio-co-badge"
           >
             <img
-              src="/vitanex-logo.jpg"
+              src="./vitanex-logo.jpg"
               alt="VitaNEX Studio"
               className="mini-studio-icon mini-vitanex"
             />
             <span>VitaNEX Studio</span>
             <span className="studio-sep">×</span>
             <img
-              src="/logo.png"
+              src="./logo.png"
               alt="ForexTraining.Life"
               className="mini-studio-icon mini-ftl"
             />
@@ -446,7 +446,7 @@ export function App() {
           <span>{t.footerDevelopedBy}</span>
           <span className="footer-brand-pill">
             <img
-              src="/vitanex-logo.jpg"
+              src="./vitanex-logo.jpg"
               alt="VitaNEX Studio"
               className="footer-logo-img mini-vitanex"
             />
@@ -460,7 +460,7 @@ export function App() {
             className="footer-brand-pill"
           >
             <img
-              src="/logo.png"
+              src="./logo.png"
               alt="ForexTraining.Life"
               className="footer-logo-img mini-ftl"
             />
