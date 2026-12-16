@@ -10,4 +10,5 @@
 - [x] Премиум-редизайн: атмосферный фон и glassmorphism, цветные карточки и логотипы бирж/брокеров (`PlatformLogo.tsx`), точные комиссии Maker/Taker и ECN
 - [x] Превратить в PWA (**TradeSize**): `manifest.json`, `sw.js`, PNG-иконки, загрузка логотипов **TradeSize**, **VitaNEX Studio** и **ForexTraining.Life**, мобильная адаптация и 3 языка (**RU / EN / ES**)
 - [x] Настроить относительные пути для подпапки и добавить GitHub Pages workflow (`.github/workflows/deploy-pages.yml`)
-- [ ] Создать репозиторий `tradesize` на GitHub и выполнить `git push -u origin main`
+- [x] Создать репозиторий `tradesize` на GitHub и выполнить `git push -u origin main`
+- [x] Опубликован по HTTPS на GitHub Pages: `https://arkanumsport-create.github.io/tradesize/`
