@@ -8,7 +8,6 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import {
-  FOREX_CATEGORY_LABELS,
   FOREX_INSTRUMENTS,
   calculateForexLot,
   getDefaultQuoteToAccountRate,
@@ -19,6 +18,7 @@ import {
   type StopLossInputMode,
 } from '../calculators/forex';
 import { FOREX_BROKERS } from '../config/platforms';
+import { TRANSLATIONS, type AppLang } from '../i18n/translations';
 import type { HistoryItem } from '../types/history';
 import {
   formatLots,
@@ -29,6 +29,7 @@ import {
 } from '../utils/format';
 
 interface ForexCalculatorProps {
+  lang: AppLang;
   onSaveHistory: (item: Omit<HistoryItem, 'id' | 'createdAt'>) => void;
   onInstrumentChange?: (instrumentId: string, customSymbol?: string) => void;
   selectedBrokerId?: string | null;
@@ -50,6 +51,7 @@ const CATEGORIES: ForexCategory[] = [
 ];
 
 export function ForexCalculator({
+  lang,
   onSaveHistory,
   onInstrumentChange,
   selectedBrokerId = null,
@@ -57,6 +59,7 @@ export function ForexCalculator({
   onCommissionChange,
   onSelectBroker,
 }: ForexCalculatorProps) {
+  const t = TRANSLATIONS[lang];
   const [accountCurrency, setAccountCurrency] = useState<AccountCurrency>('USD');
   const [balance, setBalance] = useState<string>('10000');
   const [riskMode, setRiskMode] = useState<RiskMode>('percent');
@@ -184,12 +187,12 @@ export function ForexCalculator({
   const handleCopy = async () => {
     if (!result.valid) return;
     const lines = [
-      `Форекс · ${result.instrumentSymbol} (${accountCurrency})`,
-      `Лот: ${formatLots(result.standardLots)} (${formatNumber(result.units, 0, 0)} ед.)`,
-      `Стоимость 1 п.: ${formatMoney(result.pipValueForPosition, accountCurrency)} (${formatMoney(result.pipValuePerStandardLot, accountCurrency)} / лот)`,
-      `Риск: ${formatMoney(result.riskAmount, accountCurrency)} (${formatPercent(result.riskPercentEffective)})`,
-      `Stop Loss: ${formatNumber(result.stopLossPips, 0, 1)} пунктов`,
-      `Маржа (1:${leverage}): ${formatMoney(result.requiredMargin, accountCurrency)} (${formatPercent(result.marginPercent)})`,
+      `${t.marketForex} · ${result.instrumentSymbol} (${accountCurrency})`,
+      `${t.recommendedLotSize}: ${formatLots(result.standardLots, lang)} (${formatNumber(result.units, 0, 0, lang)} ${t.unitsLabel})`,
+      `${t.pipValueLabel}: ${formatMoney(result.pipValueForPosition, accountCurrency, lang)} (${formatMoney(result.pipValuePerStandardLot, accountCurrency, lang)} / ${t.lotUnit})`,
+      `${t.riskPrefix}: ${formatMoney(result.riskAmount, accountCurrency, lang)} (${formatPercent(result.riskPercentEffective, lang)})`,
+      `Stop Loss: ${formatNumber(result.stopLossPips, 0, 1, lang)} ${t.pipsShort}`,
+      `${t.requiredMargin} (1:${leverage}): ${formatMoney(result.requiredMargin, accountCurrency, lang)} (${formatPercent(result.marginPercent, lang)})`,
     ];
 
     try {
@@ -213,19 +216,19 @@ export function ForexCalculator({
       market: 'forex',
       symbol: result.instrumentSymbol,
       directionLabel: dirLabel,
-      primaryMetric: `${formatLots(result.standardLots)} лота`,
-      secondaryMetric: `${formatMoney(result.pipValueForPosition, accountCurrency)}/п.`,
-      riskText: `${formatMoney(result.riskAmount, accountCurrency)} (${formatPercent(result.riskPercentEffective)})`,
-      slText: `${formatNumber(result.stopLossPips, 0, 1)} п.`,
+      primaryMetric: `${formatLots(result.standardLots, lang)} ${t.lotUnit}`,
+      secondaryMetric: `${formatMoney(result.pipValueForPosition, accountCurrency, lang)}/${t.pipsShort}`,
+      riskText: `${formatMoney(result.riskAmount, accountCurrency, lang)} (${formatPercent(result.riskPercentEffective, lang)})`,
+      slText: `${formatNumber(result.stopLossPips, 0, 1, lang)} ${t.pipsShort}`,
     });
   };
 
   return (
     <div className="calc-grid">
       {/* Левая колонка: параметры */}
-      <section className="card" aria-label="Параметры сделки Форекс">
+      <section className="card" aria-label={t.forexParamsTitle}>
         <div className="card-header">
-          <h2 className="card-title">Параметры сделки (Форекс)</h2>
+          <h2 className="card-title">{t.forexParamsTitle}</h2>
           <div className="segmented" style={{ width: 220 }}>
             {ACCOUNT_CURRENCIES.map((cur) => (
               <button
@@ -245,12 +248,13 @@ export function ForexCalculator({
           <div className="field-row-2">
             <div className="field">
               <label className="field-label" htmlFor="fx-balance">
-                Баланс счёта
+                {t.accountBalance}
               </label>
               <div className="input-wrap">
                 <input
                   id="fx-balance"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
@@ -264,7 +268,7 @@ export function ForexCalculator({
             <div className="field">
               <div className="field-head">
                 <label className="field-label" htmlFor="fx-risk">
-                  Риск на сделку
+                  {t.riskPerTrade}
                 </label>
                 <div className="segmented" style={{ width: 112 }}>
                   <button
@@ -289,6 +293,7 @@ export function ForexCalculator({
                 <input
                   id="fx-risk"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
@@ -325,7 +330,7 @@ export function ForexCalculator({
           <div className="field-row-2">
             <div className="field">
               <label className="field-label" htmlFor="fx-instrument">
-                Инструмент
+                {t.instrument}
               </label>
               <div className="input-wrap">
                 <select
@@ -335,11 +340,11 @@ export function ForexCalculator({
                   onChange={(e) => handleInstrumentChange(e.target.value)}
                 >
                   {CATEGORIES.map((cat) => (
-                    <optgroup key={cat} label={FOREX_CATEGORY_LABELS[cat]}>
+                    <optgroup key={cat} label={t.forexCategories[cat]}>
                       {FOREX_INSTRUMENTS.filter((i) => i.category === cat).map(
                         (item) => (
                           <option key={item.id} value={item.id}>
-                            {item.label}
+                            {item.id === 'CUSTOM' ? t.forexCategories.custom : item.label}
                           </option>
                         ),
                       )}
@@ -347,14 +352,14 @@ export function ForexCalculator({
                   ))}
                 </select>
               </div>
-              {instrument.note && (
+              {instrument.note && lang === 'ru' && (
                 <span className="field-hint">{instrument.note}</span>
               )}
             </div>
 
             <div className="field">
               <label className="field-label" htmlFor="fx-leverage">
-                Плечо счёта
+                {t.accountLeverage}
               </label>
               <div className="input-wrap">
                 <select
@@ -378,7 +383,7 @@ export function ForexCalculator({
             <div className="field-row-3">
               <div className="field">
                 <label className="field-label" htmlFor="fx-custom-sym">
-                  Тикер
+                  {t.ticker}
                 </label>
                 <div className="input-wrap">
                   <input
@@ -395,12 +400,13 @@ export function ForexCalculator({
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="fx-custom-contract">
-                  Контракт (1 лот)
+                  {t.contractSize1Lot}
                 </label>
                 <div className="input-wrap">
                   <input
                     id="fx-custom-contract"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
                     className="input-el num"
@@ -411,12 +417,13 @@ export function ForexCalculator({
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="fx-custom-pip">
-                  Размер 1 пункта
+                  {t.pipSize}
                 </label>
                 <div className="input-wrap">
                   <input
                     id="fx-custom-pip"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
                     className="input-el num"
@@ -431,21 +438,21 @@ export function ForexCalculator({
           {/* Режим Stop Loss */}
           <div className="field">
             <div className="field-head">
-              <span className="field-label">Способ задания Stop Loss</span>
+              <span className="field-label">{t.slInputMethod}</span>
               <div className="segmented" style={{ width: 230 }}>
                 <button
                   type="button"
                   className={`seg-btn ${slMode === 'pips' ? 'active' : ''}`}
                   onClick={() => setSlMode('pips')}
                 >
-                  В пунктах
+                  {t.inPips}
                 </button>
                 <button
                   type="button"
                   className={`seg-btn ${slMode === 'price' ? 'active' : ''}`}
                   onClick={() => setSlMode('price')}
                 >
-                  По ценам
+                  {t.byPrices}
                 </button>
               </div>
             </div>
@@ -455,30 +462,32 @@ export function ForexCalculator({
             <div className="field-row-2">
               <div className="field">
                 <label className="field-label" htmlFor="fx-sl-pips">
-                  Stop Loss (пункты)
+                  {t.slPipsLabel}
                 </label>
                 <div className="input-wrap">
                   <input
                     id="fx-sl-pips"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
                     className="input-el num"
                     value={stopLossPips}
                     onChange={(e) => setStopLossPips(e.target.value)}
                   />
-                  <span className="input-suffix">п.</span>
+                  <span className="input-suffix">{t.pipsShort}</span>
                 </div>
               </div>
 
               <div className="field">
                 <label className="field-label" htmlFor="fx-cur-price">
-                  Текущий курс {instrument.symbol}
+                  {t.currentRate} {instrument.symbol}
                 </label>
                 <div className="input-wrap">
                   <input
                     id="fx-cur-price"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
                     className="input-el num"
@@ -492,12 +501,13 @@ export function ForexCalculator({
             <div className="field-row-3">
               <div className="field">
                 <label className="field-label" htmlFor="fx-entry">
-                  Цена входа
+                  {t.entryPrice}
                 </label>
                 <div className="input-wrap">
                   <input
                     id="fx-entry"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
                     className="input-el num"
@@ -509,12 +519,13 @@ export function ForexCalculator({
 
               <div className="field">
                 <label className="field-label" htmlFor="fx-sl-price">
-                  Stop Loss
+                  {t.stopLoss}
                 </label>
                 <div className="input-wrap">
                   <input
                     id="fx-sl-price"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
                     className="input-el num"
@@ -526,16 +537,17 @@ export function ForexCalculator({
 
               <div className="field">
                 <label className="field-label" htmlFor="fx-tp-price">
-                  Take Profit <span className="field-hint">(опц.)</span>
+                  {t.takeProfit} <span className="field-hint">{t.optional}</span>
                 </label>
                 <div className="input-wrap">
                   <input
                     id="fx-tp-price"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="any"
                     className="input-el num"
-                    placeholder="Необязательно"
+                    placeholder={t.optionalPlaceholder}
                     value={takeProfitPrice}
                     onChange={(e) => setTakeProfitPrice(e.target.value)}
                   />
@@ -548,12 +560,13 @@ export function ForexCalculator({
           {needsConversionInput && (
             <div className="field">
               <label className="field-label" htmlFor="fx-conv-rate">
-                Курс конвертации ({instrument.quote}/{accountCurrency})
+                {t.conversionRate} ({instrument.quote}/{accountCurrency})
               </label>
               <div className="input-wrap">
                 <input
                   id="fx-conv-rate"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
@@ -562,28 +575,30 @@ export function ForexCalculator({
                 />
                 <span className="input-suffix">{accountCurrency}</span>
               </div>
-              <span className="field-hint">
-                Сколько {accountCurrency} стоит 1 {instrument.quote} (можно уточнить по текущему рынку)
-              </span>
+              <span className="field-hint">{t.conversionHint}</span>
             </div>
           )}
 
           {/* Комиссия брокера ECN за 1 стандартный лот */}
           <div className="field">
             <label className="field-label" htmlFor="fx-commission">
-              Комиссия брокера за 1.00 лот (круг ECN / Raw)
+              {t.ecnCommissionLabel}
             </label>
             <div className="input-wrap">
               <input
                 id="fx-commission"
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="0.5"
                 className="input-el num"
                 value={commissionPerLot}
                 onChange={(e) => setCommissionPerLot(e.target.value)}
               />
-              <span className="input-suffix">{accountCurrency}/лот</span>
+              <span className="input-suffix">
+                {accountCurrency}
+                {t.perLotSuffix}
+              </span>
             </div>
             <div className="chips-row">
               <button
@@ -621,7 +636,7 @@ export function ForexCalculator({
       </section>
 
       {/* Правая колонка: результаты */}
-      <section className="card result-sticky" aria-label="Результаты расчёта Форекс">
+      <section className="card result-sticky" aria-label={t.recommendedLotSize}>
         {!result.valid ? (
           <div className="alert alert-error">
             <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -631,7 +646,7 @@ export function ForexCalculator({
           <>
             <div className="hero-metric">
               <div className="hero-top">
-                <span className="hero-label">Рекомендуемый размер лота</span>
+                <span className="hero-label">{t.recommendedLotSize}</span>
                 <span
                   className={`badge ${
                     result.direction === 'long'
@@ -651,63 +666,69 @@ export function ForexCalculator({
                 </span>
               </div>
               <div className="hero-value num">
-                {formatLots(result.standardLots)} лота
+                {formatLots(result.standardLots, lang)} {t.lotUnit}
               </div>
               <div className="hero-sub num">
-                Мини: <strong>{formatNumber(result.miniLots, 2, 2)}</strong> ·
-                Микро: <strong>{formatNumber(result.microLots, 1, 1)}</strong> ·
-                Units: <strong>{formatNumber(result.units, 0, 0)}</strong>
+                {t.miniLabel}:{' '}
+                <strong>{formatNumber(result.miniLots, 2, 2, lang)}</strong> ·{' '}
+                {t.microLabel}:{' '}
+                <strong>{formatNumber(result.microLots, 1, 1, lang)}</strong> ·{' '}
+                {t.unitsLabel}:{' '}
+                <strong>{formatNumber(result.units, 0, 0, lang)}</strong>
               </div>
             </div>
 
             {result.warnings.map((w) => (
               <div key={w.code} className="alert alert-warning">
                 <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>{w.message}</span>
+                <span>{t.forexWarnings[w.code] ?? w.message}</span>
               </div>
             ))}
 
             <div className="stats-grid">
               <div className="stat-box">
-                <div className="stat-label">Стоимость 1 пункта</div>
+                <div className="stat-label">{t.pipValueLabel}</div>
                 <div className="stat-value num">
-                  {formatMoney(result.pipValueForPosition, accountCurrency)}
+                  {formatMoney(result.pipValueForPosition, accountCurrency, lang)}
                 </div>
                 <div className="stat-sub num">
-                  1.00 лот = {formatMoney(result.pipValuePerStandardLot, accountCurrency)}
+                  {t.oneLotShort}{' '}
+                  {formatMoney(result.pipValuePerStandardLot, accountCurrency, lang)}
                 </div>
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">Риск на сделку</div>
+                <div className="stat-label">{t.riskPerTrade}</div>
                 <div className="stat-value num text-short">
-                  -{formatMoney(result.riskAmount, accountCurrency)}
+                  -{formatMoney(result.riskAmount, accountCurrency, lang)}
                 </div>
                 <div className="stat-sub num">
-                  {formatPercent(result.riskPercentEffective)} от баланса
+                  {formatPercent(result.riskPercentEffective, lang)} {t.ofBalance}
                   {result.estimatedCommission > 0
-                    ? ` · комиссия ${formatMoney(result.estimatedCommission, accountCurrency)}`
+                    ? ` · ${t.feeLabel} ${formatMoney(result.estimatedCommission, accountCurrency, lang)}`
                     : ''}
                 </div>
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">Stop Loss</div>
+                <div className="stat-label">{t.stopLoss}</div>
                 <div className="stat-value num">
-                  {formatNumber(result.stopLossPips, 0, 1)} п.
+                  {formatNumber(result.stopLossPips, 0, 1, lang)} {t.pipsShort}
                 </div>
                 <div className="stat-sub num">
-                  Контракт: {formatNumber(instrument.contractSize, 0, 0)}
+                  {t.contractLabel}:{' '}
+                  {formatNumber(instrument.contractSize, 0, 0, lang)}
                 </div>
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">Требуемая маржа</div>
+                <div className="stat-label">{t.requiredMargin}</div>
                 <div className="stat-value num">
-                  {formatMoney(result.requiredMargin, accountCurrency)}
+                  {formatMoney(result.requiredMargin, accountCurrency, lang)}
                 </div>
                 <div className="stat-sub num">
-                  {formatPercent(result.marginPercent)} (плечо 1:{leverage})
+                  {formatPercent(result.marginPercent, lang)} ({t.levShort} 1:
+                  {leverage})
                 </div>
               </div>
             </div>
@@ -715,14 +736,14 @@ export function ForexCalculator({
             {/* R:R и цели */}
             <div className="rr-card">
               <div className="field-head">
-                <span className="field-label">Risk / Reward и ориентиры TP</span>
+                <span className="field-label">{t.rrTargetsForex}</span>
                 {result.rrRatio !== null && result.potentialProfit !== null && (
                   <span
                     className="num text-long"
                     style={{ fontWeight: 700, fontSize: '0.84rem' }}
                   >
-                    1 : {formatNumber(result.rrRatio, 2, 2)} (+
-                    {formatMoney(result.potentialProfit, accountCurrency)})
+                    1 : {formatNumber(result.rrRatio, 2, 2, lang)} (+
+                    {formatMoney(result.potentialProfit, accountCurrency, lang)})
                   </span>
                 )}
               </div>
@@ -748,9 +769,9 @@ export function ForexCalculator({
                 <thead>
                   <tr>
                     <th>R:R</th>
-                    <th>Пункты</th>
-                    {slMode === 'price' && <th>Цена TP</th>}
-                    <th>Прибыль</th>
+                    <th>{t.pipsCol}</th>
+                    {slMode === 'price' && <th>{t.tpPriceCol}</th>}
+                    <th>{t.profitCol}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -760,17 +781,21 @@ export function ForexCalculator({
                         <strong>{row.ratioLabel}</strong>
                       </td>
                       <td className="num">
-                        +{formatNumber(row.tpPips, 0, 1)} п.
+                        +{formatNumber(row.tpPips, 0, 1, lang)} {t.pipsShort}
                       </td>
                       {slMode === 'price' && (
                         <td className="num">
                           {row.tpPrice !== null
-                            ? formatPrice(row.tpPrice, instrument.priceDecimals)
+                            ? formatPrice(
+                                row.tpPrice,
+                                instrument.priceDecimals,
+                                lang,
+                              )
                             : '—'}
                         </td>
                       )}
                       <td className="num text-long">
-                        +{formatMoney(row.profit, accountCurrency)}
+                        +{formatMoney(row.profit, accountCurrency, lang)}
                       </td>
                     </tr>
                   ))}
@@ -781,7 +806,7 @@ export function ForexCalculator({
             <div className="actions-row">
               <button type="button" className="btn" onClick={handleCopy}>
                 {copied ? <Check size={15} /> : <Copy size={15} />}
-                {copied ? 'Скопировано' : 'Копировать расчёт'}
+                {copied ? t.copied : t.copyResult}
               </button>
               <button
                 type="button"
@@ -789,7 +814,7 @@ export function ForexCalculator({
                 onClick={handleSave}
               >
                 <BookmarkPlus size={15} />
-                Сохранить в историю
+                {t.saveToHistory}
               </button>
             </div>
           </>

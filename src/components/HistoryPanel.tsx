@@ -1,27 +1,36 @@
 import { Clock, Trash2, X } from 'lucide-react';
+import { TRANSLATIONS, type AppLang } from '../i18n/translations';
 import type { HistoryItem } from '../types/history';
 
 interface HistoryPanelProps {
   items: HistoryItem[];
+  lang: AppLang;
   onDelete: (id: string) => void;
   onClear: () => void;
 }
 
-export function HistoryPanel({ items, onDelete, onClear }: HistoryPanelProps) {
+export function HistoryPanel({
+  items,
+  lang,
+  onDelete,
+  onClear,
+}: HistoryPanelProps) {
   if (items.length === 0) {
     return null;
   }
 
+  const t = TRANSLATIONS[lang];
+
   return (
-    <section className="card history-card" aria-label="История расчётов">
+    <section className="card history-card" aria-label={t.historyTitle}>
       <div className="card-header">
         <h2 className="card-title">
           <Clock size={17} />
-          История расчётов ({items.length})
+          {t.historyTitle} ({items.length})
         </h2>
         <button type="button" className="btn" onClick={onClear}>
           <Trash2 size={14} />
-          Очистить
+          {t.clearHistory}
         </button>
       </div>
 
@@ -34,7 +43,7 @@ export function HistoryPanel({ items, onDelete, onClear }: HistoryPanelProps) {
                   item.market === 'crypto' ? 'badge-neutral' : 'badge-long'
                 }`}
               >
-                {item.market === 'crypto' ? 'Крипта' : 'Форекс'}
+                {item.market === 'crypto' ? t.marketCrypto : t.marketForex}
               </span>
               <strong>{item.symbol}</strong>
               <span className="history-meta">{item.directionLabel}</span>
@@ -43,7 +52,7 @@ export function HistoryPanel({ items, onDelete, onClear }: HistoryPanelProps) {
               </span>
               <span className="history-meta num">{item.secondaryMetric}</span>
               <span className="history-meta num">
-                Риск: {item.riskText} · SL: {item.slText}
+                {t.riskPrefix}: {item.riskText} · SL: {item.slText}
               </span>
             </div>
 
@@ -53,7 +62,7 @@ export function HistoryPanel({ items, onDelete, onClear }: HistoryPanelProps) {
                 type="button"
                 className="icon-btn"
                 style={{ width: 30, height: 30 }}
-                aria-label="Удалить запись"
+                aria-label={t.deleteEntry}
                 onClick={() => onDelete(item.id)}
               >
                 <X size={14} />

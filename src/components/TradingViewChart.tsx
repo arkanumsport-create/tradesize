@@ -1,31 +1,35 @@
 import { useMemo, useState } from 'react';
 import { CandlestickChart, ChevronDown, ChevronUp } from 'lucide-react';
+import { TRANSLATIONS, type AppLang } from '../i18n/translations';
 
 interface TradingViewChartProps {
   symbol: string;
   displayLabel: string;
   theme: 'dark' | 'light';
+  lang: AppLang;
 }
 
 type TvInterval = '15' | '60' | '240' | 'D';
-
-const INTERVALS: { value: TvInterval; label: string }[] = [
-  { value: '15', label: '15м' },
-  { value: '60', label: '1ч' },
-  { value: '240', label: '4ч' },
-  { value: 'D', label: '1Д' },
-];
 
 export function TradingViewChart({
   symbol,
   displayLabel,
   theme,
+  lang,
 }: TradingViewChartProps) {
   const [interval, setInterval] = useState<TvInterval>('60');
   const [collapsed, setCollapsed] = useState<boolean>(false);
+  const t = TRANSLATIONS[lang];
+
+  const intervals: { value: TvInterval; label: string }[] = [
+    { value: '15', label: t.tf15m },
+    { value: '60', label: t.tf1h },
+    { value: '240', label: t.tf4h },
+    { value: 'D', label: t.tf1d },
+  ];
 
   const srcDoc = useMemo(() => {
-    const bg = theme === 'dark' ? '#212529' : '#ffffff';
+    const bg = theme === 'dark' ? '#111724' : '#ffffff';
     const grid =
       theme === 'dark'
         ? 'rgba(255, 255, 255, 0.05)'
@@ -37,7 +41,7 @@ export function TradingViewChart({
       timezone: 'Etc/UTC',
       theme,
       style: '1',
-      locale: 'ru',
+      locale: lang,
       allow_symbol_change: true,
       calendar: false,
       hide_top_toolbar: false,
@@ -50,7 +54,7 @@ export function TradingViewChart({
     });
 
     return `<!doctype html>
-<html lang="ru">
+<html lang="${lang}">
   <head>
     <meta charset="utf-8" />
     <style>
@@ -68,15 +72,15 @@ export function TradingViewChart({
     </div>
   </body>
 </html>`;
-  }, [symbol, interval, theme]);
+  }, [symbol, interval, theme, lang]);
 
   return (
-    <section className="card chart-card" aria-label="График TradingView">
+    <section className="card chart-card" aria-label={t.chartTitle}>
       <div className="chart-header">
         <div className="chart-title-wrap">
           <h2 className="card-title">
             <CandlestickChart size={18} />
-            График TradingView
+            {t.chartTitle}
           </h2>
           <span className="badge badge-neutral num">{symbol}</span>
           {displayLabel && (
@@ -87,7 +91,7 @@ export function TradingViewChart({
         <div className="chart-controls">
           {!collapsed && (
             <div className="segmented" style={{ width: 190 }}>
-              {INTERVALS.map((item) => (
+              {intervals.map((item) => (
                 <button
                   key={item.value}
                   type="button"
@@ -109,12 +113,12 @@ export function TradingViewChart({
             {collapsed ? (
               <>
                 <ChevronDown size={14} />
-                Показать график
+                {t.showChart}
               </>
             ) : (
               <>
                 <ChevronUp size={14} />
-                Свернуть
+                {t.collapseChart}
               </>
             )}
           </button>
@@ -124,8 +128,8 @@ export function TradingViewChart({
       {!collapsed && (
         <div className="chart-container">
           <iframe
-            key={`${symbol}-${interval}-${theme}`}
-            title={`График ${symbol}`}
+            key={`${symbol}-${interval}-${theme}-${lang}`}
+            title={`${t.chartTitle} ${symbol}`}
             srcDoc={srcDoc}
             style={{ width: '100%', height: '100%', border: 0, display: 'block' }}
             loading="lazy"

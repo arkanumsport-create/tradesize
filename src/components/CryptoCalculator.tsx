@@ -17,6 +17,7 @@ import {
   type TradeDirection,
 } from '../calculators/crypto';
 import { CRYPTO_EXCHANGES, getCryptoExchangeById } from '../config/platforms';
+import { TRANSLATIONS, type AppLang } from '../i18n/translations';
 import type { HistoryItem } from '../types/history';
 import {
   formatCoins,
@@ -29,6 +30,7 @@ import {
 export type OrderEntryType = 'taker' | 'maker';
 
 interface CryptoCalculatorProps {
+  lang: AppLang;
   onSaveHistory: (item: Omit<HistoryItem, 'id' | 'createdAt'>) => void;
   selectedExchangeId?: string | null;
   onSelectExchange?: (
@@ -51,6 +53,7 @@ const RISK_CHIPS = [0.5, 1, 2, 3, 5];
 const LEVERAGE_CHIPS = [1, 3, 5, 10, 20, 50, 100];
 
 export function CryptoCalculator({
+  lang,
   onSaveHistory,
   selectedExchangeId = 'binance',
   onSelectExchange,
@@ -64,6 +67,7 @@ export function CryptoCalculator({
   onExitFeeChange,
   onInstrumentChange,
 }: CryptoCalculatorProps) {
+  const t = TRANSLATIONS[lang];
   const [localMarketType, setLocalMarketType] =
     useState<CryptoMarketType>('futures');
   const [localEntryType, setLocalEntryType] = useState<OrderEntryType>('taker');
@@ -194,13 +198,13 @@ export function CryptoCalculator({
   const handleCopy = async () => {
     if (!result.valid) return;
     const lines = [
-      `Крипта (${result.marketType === 'futures' ? 'Фьючерсы' : 'Спот'}) · ${result.symbol} · ${result.direction.toUpperCase()}`,
-      `Объём: ${formatCoins(result.positionSizeCoins, preset.qtyDecimals)} ${result.coin} (${formatMoney(result.positionValueUsdt, 'USDT')})`,
-      `Маржа: ${formatMoney(result.requiredMargin, 'USDT')} (${formatPercent(result.marginPercentOfDeposit)})`,
-      `Риск: ${formatMoney(result.riskAmount, 'USDT')} (${formatPercent(result.riskPercentEffective)})`,
-      `Вход: ${entryPrice} | SL: ${formatPrice(result.stopLossPrice, preset.priceDecimals)} (${formatPercent(result.stopLossPercent)})`,
+      `${t.marketCrypto} (${result.marketType === 'futures' ? t.futures : t.spot}) · ${result.symbol} · ${result.direction.toUpperCase()}`,
+      `${t.positionSize}: ${formatCoins(result.positionSizeCoins, preset.qtyDecimals, lang)} ${result.coin} (${formatMoney(result.positionValueUsdt, 'USDT', lang)})`,
+      `${t.requiredMargin}: ${formatMoney(result.requiredMargin, 'USDT', lang)} (${formatPercent(result.marginPercentOfDeposit, lang)})`,
+      `${t.riskPrefix}: ${formatMoney(result.riskAmount, 'USDT', lang)} (${formatPercent(result.riskPercentEffective, lang)})`,
+      `${t.entryPrice}: ${entryPrice} | SL: ${formatPrice(result.stopLossPrice, preset.priceDecimals, lang)} (${formatPercent(result.stopLossPercent, lang)})`,
       result.liquidationPrice !== null
-        ? `Ликвидация: ~${formatPrice(result.liquidationPrice, preset.priceDecimals)}`
+        ? `${t.liquidationApprox}: ~${formatPrice(result.liquidationPrice, preset.priceDecimals, lang)}`
         : null,
     ].filter(Boolean);
 
@@ -220,35 +224,35 @@ export function CryptoCalculator({
       symbol: result.symbol,
       directionLabel:
         result.marketType === 'spot'
-          ? 'Спот Buy'
+          ? `${t.spot} Buy`
           : `${result.direction.toUpperCase()} ${leverage}x`,
-      primaryMetric: `${formatCoins(result.positionSizeCoins, preset.qtyDecimals)} ${result.coin}`,
-      secondaryMetric: formatMoney(result.positionValueUsdt, 'USDT'),
-      riskText: `${formatMoney(result.riskAmount, 'USDT')} (${formatPercent(result.riskPercentEffective)})`,
-      slText: `${formatPrice(result.stopLossPrice, preset.priceDecimals)} (${formatPercent(result.stopLossPercent)})`,
+      primaryMetric: `${formatCoins(result.positionSizeCoins, preset.qtyDecimals, lang)} ${result.coin}`,
+      secondaryMetric: formatMoney(result.positionValueUsdt, 'USDT', lang),
+      riskText: `${formatMoney(result.riskAmount, 'USDT', lang)} (${formatPercent(result.riskPercentEffective, lang)})`,
+      slText: `${formatPrice(result.stopLossPrice, preset.priceDecimals, lang)} (${formatPercent(result.stopLossPercent, lang)})`,
     });
   };
 
   return (
     <div className="calc-grid">
       {/* Левая колонка: параметры */}
-      <section className="card" aria-label="Параметры крипто-сделки">
+      <section className="card" aria-label={t.cryptoParamsTitle}>
         <div className="card-header">
-          <h2 className="card-title">Параметры сделки (Крипта)</h2>
+          <h2 className="card-title">{t.cryptoParamsTitle}</h2>
           <div className="segmented" style={{ width: 210 }}>
             <button
               type="button"
               className={`seg-btn ${marketType === 'futures' ? 'active' : ''}`}
               onClick={() => handleMarketTypeSwitch('futures')}
             >
-              Фьючерсы
+              {t.futures}
             </button>
             <button
               type="button"
               className={`seg-btn ${marketType === 'spot' ? 'active' : ''}`}
               onClick={() => handleMarketTypeSwitch('spot')}
             >
-              Спот
+              {t.spot}
             </button>
           </div>
         </div>
@@ -256,7 +260,7 @@ export function CryptoCalculator({
         <div className="form-stack">
           {/* Выбор пары */}
           <div className="field">
-            <span className="field-label">Торговая пара</span>
+            <span className="field-label">{t.tradingPair}</span>
             <div className="chips-row" style={{ marginTop: 0 }}>
               {CRYPTO_PRESETS.map((item) => (
                 <button
@@ -265,7 +269,7 @@ export function CryptoCalculator({
                   className={`chip ${pairId === item.id ? 'active' : ''}`}
                   onClick={() => handleSelectPair(item.id)}
                 >
-                  {item.id === 'CUSTOM' ? 'Своя пара' : item.symbol}
+                  {item.id === 'CUSTOM' ? t.customPair : item.symbol}
                 </button>
               ))}
             </div>
@@ -279,7 +283,7 @@ export function CryptoCalculator({
                     setCustomSymbol(e.target.value);
                     onInstrumentChange?.('CUSTOM', e.target.value);
                   }}
-                  placeholder="Например, AVAX/USDT"
+                  placeholder={t.customPairPlaceholder}
                 />
               </div>
             )}
@@ -289,12 +293,13 @@ export function CryptoCalculator({
           <div className="field-row-2">
             <div className="field">
               <label className="field-label" htmlFor="crypto-deposit">
-                Депозит
+                {t.deposit}
               </label>
               <div className="input-wrap">
                 <input
                   id="crypto-deposit"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
@@ -308,7 +313,7 @@ export function CryptoCalculator({
             <div className="field">
               <div className="field-head">
                 <label className="field-label" htmlFor="crypto-risk">
-                  Риск на сделку
+                  {t.riskPerTrade}
                 </label>
                 <div className="segmented" style={{ width: 112 }}>
                   <button
@@ -333,6 +338,7 @@ export function CryptoCalculator({
                 <input
                   id="crypto-risk"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
@@ -368,14 +374,14 @@ export function CryptoCalculator({
           {/* Направление и плечо */}
           <div className="field-row-2">
             <div className="field">
-              <span className="field-label">Направление</span>
+              <span className="field-label">{t.direction}</span>
               <div className="segmented">
                 <button
                   type="button"
                   className={`seg-btn ${direction === 'long' ? 'active-long' : ''}`}
                   onClick={() => handleDirectionChange('long')}
                 >
-                  Long (Покупка)
+                  {t.longBuy}
                 </button>
                 <button
                   type="button"
@@ -387,19 +393,20 @@ export function CryptoCalculator({
                   }`}
                   onClick={() => handleDirectionChange('short')}
                 >
-                  Short (Продажа)
+                  {t.shortSell}
                 </button>
               </div>
             </div>
 
             <div className="field">
               <label className="field-label" htmlFor="crypto-leverage">
-                Плечо {marketType === 'spot' ? '(Спот 1x)' : ''}
+                {t.leverage} {marketType === 'spot' ? t.spot1x : ''}
               </label>
               <div className="input-wrap">
                 <input
                   id="crypto-leverage"
                   type="number"
+                  inputMode="decimal"
                   min="1"
                   max="200"
                   step="1"
@@ -432,12 +439,13 @@ export function CryptoCalculator({
           <div className="field-row-3">
             <div className="field">
               <label className="field-label" htmlFor="crypto-entry">
-                Цена входа
+                {t.entryPrice}
               </label>
               <div className="input-wrap">
                 <input
                   id="crypto-entry"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
@@ -450,7 +458,7 @@ export function CryptoCalculator({
             <div className="field">
               <div className="field-head">
                 <label className="field-label" htmlFor="crypto-sl">
-                  Stop Loss
+                  {t.stopLoss}
                 </label>
                 <div className="segmented" style={{ width: 96 }}>
                   <button
@@ -459,7 +467,7 @@ export function CryptoCalculator({
                     style={{ padding: '2px 5px', fontSize: '0.72rem' }}
                     onClick={() => setSlInputType('price')}
                   >
-                    Цена
+                    {t.priceUnit}
                   </button>
                   <button
                     type="button"
@@ -475,6 +483,7 @@ export function CryptoCalculator({
                 <input
                   id="crypto-sl"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
@@ -495,16 +504,17 @@ export function CryptoCalculator({
 
             <div className="field">
               <label className="field-label" htmlFor="crypto-tp">
-                Take Profit <span className="field-hint">(опц.)</span>
+                {t.takeProfit} <span className="field-hint">{t.optional}</span>
               </label>
               <div className="input-wrap">
                 <input
                   id="crypto-tp"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="any"
                   className="input-el num"
-                  placeholder="Необязательно"
+                  placeholder={t.optionalPlaceholder}
                   value={takeProfitPrice}
                   onChange={(e) => setTakeProfitPrice(e.target.value)}
                 />
@@ -521,7 +531,7 @@ export function CryptoCalculator({
                   checked={includeFees}
                   onChange={(e) => setIncludeFees(e.target.checked)}
                 />
-                Учитывать комиссию биржи (вход + выход по SL)
+                {t.includeExchangeFee}
               </label>
 
               {includeFees && (
@@ -551,12 +561,13 @@ export function CryptoCalculator({
                 <div className="field-row-2" style={{ marginTop: 10 }}>
                   <div className="field">
                     <label className="field-label" htmlFor="crypto-fee-in">
-                      Вход ({entryType === 'maker' ? 'Лимит' : 'Рынок'})
+                      {t.entryOrderLabel} ({entryType === 'maker' ? t.limitLabel : t.marketLabel})
                     </label>
                     <div className="input-wrap">
                       <input
                         id="crypto-fee-in"
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         step="0.005"
                         className="input-el num"
@@ -572,12 +583,13 @@ export function CryptoCalculator({
                   </div>
                   <div className="field">
                     <label className="field-label" htmlFor="crypto-fee-out">
-                      Выход SL (Taker)
+                      {t.exitSlLabel}
                     </label>
                     <div className="input-wrap">
                       <input
                         id="crypto-fee-out"
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         step="0.005"
                         className="input-el num"
@@ -632,7 +644,7 @@ export function CryptoCalculator({
       </section>
 
       {/* Правая колонка: результаты */}
-      <section className="card result-sticky" aria-label="Результаты расчёта крипты">
+      <section className="card result-sticky" aria-label={t.positionSize}>
         {!result.valid ? (
           <div className="alert alert-error">
             <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -643,7 +655,7 @@ export function CryptoCalculator({
             <div className="hero-metric">
               <div className="hero-top">
                 <span className="hero-label">
-                  Размер позиции {activeExchange ? `· ${activeExchange.name}` : ''}
+                  {t.positionSize} {activeExchange ? `· ${activeExchange.name}` : ''}
                 </span>
                 <span
                   className={`badge ${
@@ -656,72 +668,72 @@ export function CryptoCalculator({
                     <TrendingDown size={12} />
                   )}
                   {result.marketType === 'spot'
-                    ? 'СПОТ'
+                    ? t.spot.toUpperCase()
                     : `${result.direction.toUpperCase()} ${leverage}x`}
                 </span>
               </div>
               <div className="hero-value num">
-                {formatCoins(result.positionSizeCoins, preset.qtyDecimals)}{' '}
+                {formatCoins(result.positionSizeCoins, preset.qtyDecimals, lang)}{' '}
                 {result.coin}
               </div>
               <div className="hero-sub num">
-                Объём сделки:{' '}
-                <strong>{formatMoney(result.positionValueUsdt, 'USDT')}</strong>
+                {t.dealVolume}:{' '}
+                <strong>{formatMoney(result.positionValueUsdt, 'USDT', lang)}</strong>
               </div>
             </div>
 
             {result.warnings.map((w) => (
               <div key={w.code} className="alert alert-warning">
                 <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>{w.message}</span>
+                <span>{t.cryptoWarnings[w.code] ?? w.message}</span>
               </div>
             ))}
 
             <div className="stats-grid">
               <div className="stat-box">
-                <div className="stat-label">Необходимая маржа</div>
+                <div className="stat-label">{t.requiredMargin}</div>
                 <div className="stat-value num">
-                  {formatMoney(result.requiredMargin, 'USDT')}
+                  {formatMoney(result.requiredMargin, 'USDT', lang)}
                 </div>
                 <div className="stat-sub num">
-                  {formatPercent(result.marginPercentOfDeposit)} от депозита
+                  {formatPercent(result.marginPercentOfDeposit, lang)} {t.ofDeposit}
                 </div>
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">Сумма риска (с комиссией)</div>
+                <div className="stat-label">{t.riskAmountWithFee}</div>
                 <div className="stat-value num text-short">
-                  -{formatMoney(result.riskAmount, 'USDT')}
+                  -{formatMoney(result.riskAmount, 'USDT', lang)}
                 </div>
                 <div className="stat-sub num">
-                  {formatPercent(result.riskPercentEffective)} · комиссия{' '}
-                  {formatMoney(result.estimatedSlFees, 'USDT')}
+                  {formatPercent(result.riskPercentEffective, lang)} · {t.feeLabel}{' '}
+                  {formatMoney(result.estimatedSlFees, 'USDT', lang)}
                 </div>
               </div>
 
               <div className="stat-box">
-                <div className="stat-label">Stop Loss</div>
+                <div className="stat-label">{t.stopLoss}</div>
                 <div className="stat-value num">
-                  {formatPrice(result.stopLossPrice, preset.priceDecimals)}
+                  {formatPrice(result.stopLossPrice, preset.priceDecimals, lang)}
                 </div>
                 <div className="stat-sub num">
-                  Дистанция: {formatPercent(result.stopLossPercent)}
+                  {t.distanceLabel}: {formatPercent(result.stopLossPercent, lang)}
                 </div>
               </div>
 
               <div className="stat-box">
                 <div className="stat-label">
                   {result.liquidationPrice !== null
-                    ? 'Цена ликвидации (~)'
-                    : 'Макс. плечо под стоп'}
+                    ? t.liquidationApprox
+                    : t.maxLevForStop}
                 </div>
                 <div className="stat-value num text-warning">
                   {result.liquidationPrice !== null
-                    ? formatPrice(result.liquidationPrice, preset.priceDecimals)
-                    : '1x (Спот)'}
+                    ? formatPrice(result.liquidationPrice, preset.priceDecimals, lang)
+                    : `1x (${t.spot})`}
                 </div>
                 <div className="stat-sub num">
-                  Реком. плечо: до {result.recommendedMaxLeverage}x
+                  {t.recLeveragePrefix} {result.recommendedMaxLeverage}x
                 </div>
               </div>
             </div>
@@ -729,14 +741,14 @@ export function CryptoCalculator({
             {/* R:R и цели */}
             <div className="rr-card">
               <div className="field-head">
-                <span className="field-label">Risk / Reward и цели Take Profit</span>
+                <span className="field-label">{t.rrAndTargets}</span>
                 {result.rrRatio !== null && result.netProfit !== null && (
                   <span
                     className="num text-long"
                     style={{ fontWeight: 700, fontSize: '0.84rem' }}
                   >
-                    1 : {formatNumber(result.rrRatio, 2, 2)} (+
-                    {formatMoney(result.netProfit, 'USDT')})
+                    1 : {formatNumber(result.rrRatio, 2, 2, lang)} (+
+                    {formatMoney(result.netProfit, 'USDT', lang)})
                   </span>
                 )}
               </div>
@@ -759,8 +771,8 @@ export function CryptoCalculator({
                   </div>
                   {result.roePercent !== null && (
                     <div className="field-hint num" style={{ marginBottom: 6 }}>
-                      ROE на маржу: +{formatPercent(result.roePercent)} (чистыми с
-                      учётом комиссий)
+                      {t.roeOnMargin}: +{formatPercent(result.roePercent, lang)} (
+                      {t.netWithFeesNote})
                     </div>
                   )}
                 </>
@@ -770,9 +782,9 @@ export function CryptoCalculator({
                 <thead>
                   <tr>
                     <th>R:R</th>
-                    <th>Цена TP</th>
-                    <th>Движение</th>
-                    <th>Чистая прибыль</th>
+                    <th>{t.tpPriceCol}</th>
+                    <th>{t.moveCol}</th>
+                    <th>{t.netProfitCol}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -782,11 +794,11 @@ export function CryptoCalculator({
                         <strong>{row.ratioLabel}</strong>
                       </td>
                       <td className="num">
-                        {formatPrice(row.tpPrice, preset.priceDecimals)}
+                        {formatPrice(row.tpPrice, preset.priceDecimals, lang)}
                       </td>
-                      <td className="num">+{formatPercent(row.tpPercent)}</td>
+                      <td className="num">+{formatPercent(row.tpPercent, lang)}</td>
                       <td className="num text-long">
-                        +{formatMoney(row.netProfit, 'USDT')}
+                        +{formatMoney(row.netProfit, 'USDT', lang)}
                       </td>
                     </tr>
                   ))}
@@ -797,7 +809,7 @@ export function CryptoCalculator({
             <div className="actions-row">
               <button type="button" className="btn" onClick={handleCopy}>
                 {copied ? <Check size={15} /> : <Copy size={15} />}
-                {copied ? 'Скопировано' : 'Копировать расчёт'}
+                {copied ? t.copied : t.copyResult}
               </button>
               <button
                 type="button"
@@ -805,7 +817,7 @@ export function CryptoCalculator({
                 onClick={handleSave}
               >
                 <BookmarkPlus size={15} />
-                Сохранить в историю
+                {t.saveToHistory}
               </button>
             </div>
           </>

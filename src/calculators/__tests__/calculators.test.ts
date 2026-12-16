@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CRYPTO_EXCHANGES, FOREX_BROKERS } from '../../config/platforms';
+import { TRANSLATIONS } from '../../i18n/translations';
 import {
   getCryptoTradingViewSymbol,
   getForexTradingViewSymbol,
@@ -347,5 +348,18 @@ describe('Asymmetric Maker/Taker & ECN commission accuracy', () => {
       res.estimatedCommission;
     expect(totalLossAtSl).toBeCloseTo(100, 6);
     expect(res.standardLots).toBeCloseTo(100 / (25 * 10 + 7), 5);
+  });
+});
+
+describe('Trilingual i18n (RU / EN / ES)', () => {
+  it('provides complete non-empty translations for ru, en, and es', () => {
+    for (const lang of ['ru', 'en', 'es'] as const) {
+      const dict = TRANSLATIONS[lang];
+      expect(dict.brandSubtitle.length).toBeGreaterThan(0);
+      expect(dict.footerDevelopedBy.length).toBeGreaterThan(0);
+      expect(dict.footerFor.length).toBeGreaterThan(0);
+      expect(dict.cryptoWarnings.liquidation_before_sl.length).toBeGreaterThan(0);
+      expect(dict.forexWarnings.below_min_lot.length).toBeGreaterThan(0);
+    }
   });
 });

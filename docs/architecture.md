@@ -6,7 +6,8 @@
 - **Шрифты и темы:** `Geologica` (заголовки `500`, основной текст) + `JetBrains Mono` (`tabular-nums` для чисел); глубокий атмосферный фон с радиальной подсветкой и glassmorphism-карточками в палитре **ForexTraining Life** (`#090d16` + золото `#F5B041` в тёмной теме, `#eef2f8` + `#d48c1c` в светлой)
 - **График:** встроенный виджет **TradingView** (`src/components/TradingViewChart.tsx`), по умолчанию `BINANCE:BTCUSDT` для Крипты и `FX:EURUSD` для Форекс
 - **Партнёрские площадки:** единый конфиг `src/config/platforms.ts` + векторные логотипы `src/components/PlatformLogo.tsx` (Binance, Bybit, OKX; RoboForex, AMarkets, Exness) с учётом реальных комиссий Maker/Taker и ECN
-- **Брендинг:** логотип `public/logo.png` в шапке и футере («Разработка by ForexTraining Life»)
+- **Брендинг и PWA:** приложение **TradeSize**, полноценный PWA (`public/manifest.json`, `public/sw.js`, PNG-иконки `public/icons/`), логотип `public/tradesize-logo.webp` + мини-иконки **VitaNEX Studio** (`public/vitanex-logo.jpg`) и **ForexTraining.Life** (`public/logo.png`)
+- **Языки:** русский (`ru`), английский (`en`) и испанский (`es`) в `src/i18n/translations.ts` + локализация чисел и графика TradingView
 - **Тесты:** Vitest (`src/calculators/__tests__/calculators.test.ts`)
 - **Хранение состояния:** `localStorage` (активная вкладка, тема, история последних 10 расчётов)
 
@@ -21,6 +22,13 @@ D:\Projects\LotCalculator\
 │   ├── private/                        # В .gitignore (секреты)
 │   ├── progress.md
 │   └── tz.md
+├── public/
+│   ├── icons/                          # PWA-иконки 192x192, 512x512, apple-touch-icon
+│   ├── logo.png                        # Зелёная иконка ForexTraining.Life
+│   ├── manifest.json                   # PWA-манифест TradeSize
+│   ├── sw.js                           # Service Worker (офлайн-кэш)
+│   ├── tradesize-logo.webp             # Логотип TradeSize
+│   └── vitanex-logo.jpg                # Логотип VitaNEX Studio
 ├── src/
 │   ├── calculators/
 │   │   ├── __tests__/calculators.test.ts
@@ -35,6 +43,10 @@ D:\Projects\LotCalculator\
 │   │   └── TradingViewChart.tsx        # Встроенный график TradingView
 │   ├── config/
 │   │   └── platforms.ts                # Ссылки и комиссии бирж/брокеров (править здесь)
+│   ├── hooks/
+│   │   └── usePwaInstall.ts            # Обработка установки PWA на Android / iOS / ПК
+│   ├── i18n/
+│   │   └── translations.ts             # Словари RU / EN / ES
 │   ├── styles/index.css
 │   ├── types/history.ts
 │   ├── utils/

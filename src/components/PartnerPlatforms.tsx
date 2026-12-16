@@ -1,11 +1,13 @@
 import type { CSSProperties } from 'react';
 import { Check, ExternalLink, Percent } from 'lucide-react';
 import { CRYPTO_EXCHANGES, FOREX_BROKERS } from '../config/platforms';
+import { TRANSLATIONS, type AppLang } from '../i18n/translations';
 import type { MarketTab } from '../types/history';
 import { PlatformLogo } from './PlatformLogo';
 
 interface PartnerPlatformsProps {
   market: MarketTab;
+  lang: AppLang;
   selectedExchangeId?: string | null;
   onApplyExchangeFee?: (exchangeId: string) => void;
   selectedBrokerId?: string | null;
@@ -14,30 +16,26 @@ interface PartnerPlatformsProps {
 
 export function PartnerPlatforms({
   market,
+  lang,
   selectedExchangeId,
   onApplyExchangeFee,
   selectedBrokerId,
   onApplyBrokerCommission,
 }: PartnerPlatformsProps) {
   const isCrypto = market === 'crypto';
+  const t = TRANSLATIONS[lang];
 
   return (
     <section
       className="platforms-section"
-      aria-label={
-        isCrypto ? 'Проверенные криптобиржи' : 'Популярные Форекс-брокеры'
-      }
+      aria-label={isCrypto ? t.exchangesTitle : t.brokersTitle}
     >
       <div className="platforms-header">
         <h2 className="platforms-title">
-          {isCrypto
-            ? 'Проверенные криптобиржи'
-            : 'Популярные Форекс-брокеры'}
+          {isCrypto ? t.exchangesTitle : t.brokersTitle}
         </h2>
         <p className="platforms-subtitle">
-          {isCrypto
-            ? 'Подставьте реальные комиссии Maker/Taker нужной биржи в расчёт или перейдите к торговле'
-            : 'Надёжные брокеры с поддержкой русского, английского и испанского языков и ECN-счетами'}
+          {isCrypto ? t.exchangesSubtitle : t.brokersSubtitle}
         </p>
       </div>
 
@@ -55,7 +53,7 @@ export function PartnerPlatforms({
                     <div className="platform-heading">
                       <h3 className="platform-name">{ex.name}</h3>
                       <span className="platform-meta-pill">
-                        с {ex.founded} · {ex.languages}
+                        {t.sinceYear} {ex.founded} · {ex.languages}
                       </span>
                     </div>
                     <div className="platform-corner-logo">
@@ -63,7 +61,9 @@ export function PartnerPlatforms({
                     </div>
                   </div>
 
-                  <p className="platform-tagline">{ex.tagline}</p>
+                  <p className="platform-tagline">
+                    {t.exchangeTaglines[ex.id] ?? ex.tagline}
+                  </p>
 
                   <div className="platform-spec num">
                     Futures: <strong>{ex.futuresMakerFee}%</strong> Maker /{' '}
@@ -83,7 +83,7 @@ export function PartnerPlatforms({
                         ) : (
                           <Percent size={14} />
                         )}
-                        {isSelected ? 'Выбрана' : 'Комиссии биржи'}
+                        {isSelected ? t.selectedLabel : t.applyExchangeFees}
                       </button>
                     )}
                     <a
@@ -92,7 +92,7 @@ export function PartnerPlatforms({
                       rel="noopener noreferrer"
                       className="btn btn-sm platform-link"
                     >
-                      Перейти
+                      {t.goToPlatform}
                       <ExternalLink size={14} />
                     </a>
                   </div>
@@ -113,7 +113,7 @@ export function PartnerPlatforms({
                     <div className="platform-heading">
                       <h3 className="platform-name">{broker.name}</h3>
                       <span className="platform-meta-pill">
-                        с {broker.founded} · {broker.languages}
+                        {t.sinceYear} {broker.founded} · {broker.languages}
                       </span>
                     </div>
                     <div className="platform-corner-logo">
@@ -121,11 +121,17 @@ export function PartnerPlatforms({
                     </div>
                   </div>
 
-                  <p className="platform-tagline">{broker.tagline}</p>
+                  <p className="platform-tagline">
+                    {t.brokerTaglines[broker.id] ?? broker.tagline}
+                  </p>
 
                   <div className="platform-spec num">
-                    Счета: <strong>{broker.accountTypes}</strong> · ECN от{' '}
-                    <strong>${broker.ecnCommissionPerLot}/лот</strong>
+                    {t.accountsLabel}: <strong>{broker.accountTypes}</strong> ·{' '}
+                    {t.ecnFromLabel}{' '}
+                    <strong>
+                      ${broker.ecnCommissionPerLot}
+                      {t.perLotSuffix}
+                    </strong>
                   </div>
 
                   <div className="platform-actions">
@@ -147,7 +153,7 @@ export function PartnerPlatforms({
                         )}
                         {isSelected
                           ? `ECN $${broker.ecnCommissionPerLot}`
-                          : `ECN $${broker.ecnCommissionPerLot}/лот`}
+                          : `ECN $${broker.ecnCommissionPerLot}${t.perLotSuffix}`}
                       </button>
                     )}
                     <a
@@ -156,7 +162,7 @@ export function PartnerPlatforms({
                       rel="noopener noreferrer"
                       className="btn btn-sm platform-link"
                     >
-                      {broker.ctaLabel}
+                      {t.goToPlatform}
                       <ExternalLink size={14} />
                     </a>
                   </div>
