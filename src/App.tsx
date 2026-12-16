@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Bitcoin, Calculator, CandlestickChart, Moon, Sun } from 'lucide-react';
+import {
+  Bitcoin,
+  Calculator,
+  CandlestickChart,
+  Moon,
+  Sparkles,
+} from 'lucide-react';
 import { CryptoCalculator } from './components/CryptoCalculator';
 import { ForexCalculator } from './components/ForexCalculator';
 import { HistoryPanel } from './components/HistoryPanel';
+import { PartnerPlatforms } from './components/PartnerPlatforms';
 import {
   loadHistory,
   prependHistoryItem,
@@ -11,8 +18,10 @@ import {
   type MarketTab,
 } from './types/history';
 
+type AppTheme = 'dark' | 'vitanex';
+
 const TAB_STORAGE_KEY = 'lot_calculator_tab_v1';
-const THEME_STORAGE_KEY = 'lot_calculator_theme_v1';
+const THEME_STORAGE_KEY = 'lot_calculator_theme_v2';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<MarketTab>(() => {
@@ -24,15 +33,19 @@ export function App() {
     }
   });
 
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  const [theme, setTheme] = useState<AppTheme>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'light' ? 'light' : 'dark';
+      return saved === 'vitanex' ? 'vitanex' : 'dark';
     } catch {
       return 'dark';
     }
   });
 
+  const [selectedExchangeId, setSelectedExchangeId] = useState<string | null>(
+    'binance',
+  );
+  const [cryptoFeePercent, setCryptoFeePercent] = useState<string>('0.05');
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
 
   useEffect(() => {
@@ -51,6 +64,16 @@ export function App() {
     } catch {
       // ignore
     }
+  };
+
+  const handleSelectExchange = (exchangeId: string, feePercent: number) => {
+    setSelectedExchangeId(exchangeId);
+    setCryptoFeePercent(String(feePercent));
+  };
+
+  const handleFeePercentChange = (value: string) => {
+    setCryptoFeePercent(value);
+    setSelectedExchangeId(null);
   };
 
   const handleSaveHistory = (item: Omit<HistoryItem, 'id' | 'createdAt'>) => {
@@ -73,61 +96,81 @@ export function App() {
   return (
     <div className="app-shell">
       <div className="app-container">
-        <header className="app-header">
-          <div className="brand">
-            <div className="brand-icon" aria-hidden="true">
-              <Calculator size={22} />
-            </div>
-            <div>
-              <h1 className="brand-title">Калькулятор лота</h1>
-              <p className="brand-subtitle">
-                Расчёт объёма позиции для Крипты и Форекс
-              </p>
-            </div>
+        <div className="topbar">
+          <div className="brand-mini">
+            <span className="brand-icon" aria-hidden="true">
+              <Calculator size={18} />
+            </span>
+            <span>Калькулятор лота</span>
           </div>
 
-          <div className="header-controls">
-            <nav className="market-tabs" aria-label="Выбор рынка">
-              <button
-                type="button"
-                className={`market-tab ${activeTab === 'crypto' ? 'active' : ''}`}
-                onClick={() => handleTabChange('crypto')}
-              >
-                <Bitcoin size={16} />
-                Крипта
-              </button>
-              <button
-                type="button"
-                className={`market-tab ${activeTab === 'forex' ? 'active' : ''}`}
-                onClick={() => handleTabChange('forex')}
-              >
-                <CandlestickChart size={16} />
-                Форекс
-              </button>
-            </nav>
+          <button
+            type="button"
+            className="theme-pill"
+            aria-label="Переключить цветовую тему"
+            onClick={() =>
+              setTheme((t) => (t === 'dark' ? 'vitanex' : 'dark'))
+            }
+          >
+            {theme === 'dark' ? (
+              <>
+                <Sparkles size={15} />
+                Тема: Тёмная · Золото
+              </>
+            ) : (
+              <>
+                <Moon size={15} />
+                Тема: Светлая · Vitanex
+              </>
+            )}
+          </button>
+        </div>
 
+        <header className="hero-header">
+          <h1 className="hero-title">Калькулятор размера позиции</h1>
+          <p className="hero-subtitle">
+            Быстрый расчёт объёма сделки, риска, маржи и целей Take Profit для
+            криптобирж и рынка Форекс
+          </p>
+
+          <nav className="market-tabs" aria-label="Выбор рынка">
             <button
               type="button"
-              className="icon-btn"
-              aria-label={
-                theme === 'dark'
-                  ? 'Включить светлую тему'
-                  : 'Включить тёмную тему'
-              }
-              title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              className={`market-tab ${activeTab === 'crypto' ? 'active' : ''}`}
+              onClick={() => handleTabChange('crypto')}
             >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+              <Bitcoin size={17} />
+              Криптовалюта
             </button>
-          </div>
+            <button
+              type="button"
+              className={`market-tab ${activeTab === 'forex' ? 'active' : ''}`}
+              onClick={() => handleTabChange('forex')}
+            >
+              <CandlestickChart size={17} />
+              Форекс
+            </button>
+          </nav>
         </header>
 
         <main>
           {activeTab === 'crypto' ? (
-            <CryptoCalculator onSaveHistory={handleSaveHistory} />
+            <CryptoCalculator
+              onSaveHistory={handleSaveHistory}
+              selectedExchangeId={selectedExchangeId}
+              feePercent={cryptoFeePercent}
+              onFeePercentChange={handleFeePercentChange}
+              onSelectExchange={handleSelectExchange}
+            />
           ) : (
             <ForexCalculator onSaveHistory={handleSaveHistory} />
           )}
+
+          <PartnerPlatforms
+            market={activeTab}
+            selectedExchangeId={selectedExchangeId}
+            onApplyExchangeFee={handleSelectExchange}
+          />
 
           <HistoryPanel
             items={history}

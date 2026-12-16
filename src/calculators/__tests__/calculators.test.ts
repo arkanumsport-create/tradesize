@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CRYPTO_EXCHANGES, FOREX_BROKERS } from '../../config/platforms';
 import { calculateCryptoPosition } from '../crypto';
 import { calculateForexLot } from '../forex';
 
@@ -239,5 +240,32 @@ describe('Crypto position calculator', () => {
 
     expect(res.valid).toBe(false);
     expect(res.error).toContain('ниже');
+  });
+});
+
+describe('Partner platforms config', () => {
+  it('defines 3 crypto exchanges (Binance, Bybit, OKX) with valid taker fees and URLs', () => {
+    expect(CRYPTO_EXCHANGES).toHaveLength(3);
+    expect(CRYPTO_EXCHANGES.map((e) => e.id)).toEqual([
+      'binance',
+      'bybit',
+      'okx',
+    ]);
+    for (const ex of CRYPTO_EXCHANGES) {
+      expect(ex.takerFeePercent).toBeGreaterThan(0);
+      expect(ex.url.startsWith('https://')).toBe(true);
+    }
+  });
+
+  it('defines 3 Forex brokers (RoboForex, AMarkets, Exness) with valid URLs', () => {
+    expect(FOREX_BROKERS).toHaveLength(3);
+    expect(FOREX_BROKERS.map((b) => b.id)).toEqual([
+      'roboforex',
+      'amarkets',
+      'exness',
+    ]);
+    for (const broker of FOREX_BROKERS) {
+      expect(broker.url.startsWith('https://')).toBe(true);
+    }
   });
 });

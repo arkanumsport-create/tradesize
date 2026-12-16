@@ -16,6 +16,7 @@ import {
   type SlInputType,
   type TradeDirection,
 } from '../calculators/crypto';
+import { CRYPTO_EXCHANGES } from '../config/platforms';
 import type { HistoryItem } from '../types/history';
 import {
   formatCoins,
@@ -27,12 +28,22 @@ import {
 
 interface CryptoCalculatorProps {
   onSaveHistory: (item: Omit<HistoryItem, 'id' | 'createdAt'>) => void;
+  selectedExchangeId?: string | null;
+  feePercent?: string;
+  onFeePercentChange?: (value: string) => void;
+  onSelectExchange?: (exchangeId: string, feePercent: number) => void;
 }
 
 const RISK_CHIPS = [0.5, 1, 2, 3, 5];
 const LEVERAGE_CHIPS = [1, 3, 5, 10, 20, 50, 100];
 
-export function CryptoCalculator({ onSaveHistory }: CryptoCalculatorProps) {
+export function CryptoCalculator({
+  onSaveHistory,
+  selectedExchangeId = null,
+  feePercent: controlledFeePercent,
+  onFeePercentChange,
+  onSelectExchange,
+}: CryptoCalculatorProps) {
   const [marketType, setMarketType] = useState<CryptoMarketType>('futures');
   const [pairId, setPairId] = useState<string>('BTCUSDT');
   const [customSymbol, setCustomSymbol] = useState<string>('DOGE/USDT');
@@ -48,8 +59,17 @@ export function CryptoCalculator({ onSaveHistory }: CryptoCalculatorProps) {
   const [takeProfitPrice, setTakeProfitPrice] = useState<string>('95400');
   const [leverage, setLeverage] = useState<string>('10');
   const [includeFees, setIncludeFees] = useState<boolean>(true);
-  const [feePercent, setFeePercent] = useState<string>('0.05');
+  const [localFeePercent, setLocalFeePercent] = useState<string>('0.05');
   const [copied, setCopied] = useState<boolean>(false);
+
+  const feePercent = controlledFeePercent ?? localFeePercent;
+  const setFeePercent = (val: string) => {
+    if (onFeePercentChange) {
+      onFeePercentChange(val);
+    } else {
+      setLocalFeePercent(val);
+    }
+  };
 
   const preset = getCryptoPresetById(pairId);
 
@@ -450,28 +470,57 @@ export function CryptoCalculator({ onSaveHistory }: CryptoCalculatorProps) {
           </div>
 
           {/* Комиссия */}
-          <div className="checkbox-row">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={includeFees}
-                onChange={(e) => setIncludeFees(e.target.checked)}
-              />
-              Учитывать комиссию биржи (вход + выход)
-            </label>
-            {includeFees && (
-              <div className="input-wrap" style={{ width: 110 }}>
+          <div className="fee-block">
+            <div className="checkbox-row">
+              <label className="checkbox-label">
                 <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  aria-label="Комиссия биржи в процентах"
-                  className="input-el num"
-                  style={{ padding: '5px 0' }}
-                  value={feePercent}
-                  onChange={(e) => setFeePercent(e.target.value)}
+                  type="checkbox"
+                  checked={includeFees}
+                  onChange={(e) => setIncludeFees(e.target.checked)}
                 />
-                <span className="input-suffix">%</span>
+                Учитывать комиссию биржи (вход + выход)
+              </label>
+              {includeFees && (
+                <div className="input-wrap" style={{ width: 110 }}>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.005"
+                    aria-label="Комиссия биржи в процентах"
+                    className="input-el num"
+                    style={{ padding: '5px 0' }}
+                    value={feePercent}
+                    onChange={(e) => setFeePercent(e.target.value)}
+                  />
+                  <span className="input-suffix">%</span>
+                </div>
+              )}
+            </div>
+
+            {includeFees && (
+              <div className="chips-row">
+                {CRYPTO_EXCHANGES.map((ex) => {
+                  const isActive =
+                    selectedExchangeId === ex.id ||
+                    Number(feePercent) === ex.takerFeePercent &&
+                      selectedExchangeId === ex.id;
+                  return (
+                    <button
+                      key={ex.id}
+                      type="button"
+                      className={`chip ${isActive ? 'active' : ''}`}
+                      onClick={() => {
+                        if (onSelectExchange) {
+                          onSelectExchange(ex.id, ex.takerFeePercent);
+                        } else {
+                          setFeePercent(String(ex.takerFeePercent));
+                        }
+                      }}
+                    >
+                      {ex.name} {ex.takerFeePercent}%
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
